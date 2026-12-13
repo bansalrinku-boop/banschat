@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F3FBF">
+<title>BansChat</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#2F3FBF;--accent-dark:#1F2B8F;--accent-soft:#E3E7FF;--mine:#DDE2FF;--ink:#151826;--ink2:#3D4252;--muted:#5B6170;--line:#ECEEF4;--bg:#EEF0F6;--blue:#1D6FE0;--grey:#8A8F9C;--red:#DC2626}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-family:inherit;font-size:16px}
+button{cursor:pointer}
+.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative;background:#fff;overflow:hidden}
+.screen{display:none;flex-direction:column;height:100%;min-height:0}
+.screen.on{display:flex}
+.bar{background:var(--accent);color:#fff;display:flex;align-items:center;gap:4px;padding:8px 6px;padding-top:max(8px,env(safe-area-inset-top));min-height:60px;flex-shrink:0}
+.bar h1{margin:0;font-size:21px;font-weight:700;padding-left:12px;flex:1}
+.bar.light{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.ibtn{width:44px;height:44px;border:0;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;border-radius:22px;flex-shrink:0}
+.ibtn:active{background:rgba(0,0,0,.08)}
+.ibtn svg{width:22px;height:22px}
+.scroll{flex:1;overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch}
+/* login */
+.login{padding:56px 28px 28px;gap:22px;overflow-y:auto}
+.logo{width:76px;height:76px;border-radius:22px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto}
+.center{text-align:center}
+h2.big{margin:10px 0 0;font-size:28px;font-weight:700}
+.sub{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.45}
+label.lbl{font-size:14px;font-weight:600;display:block;margin-bottom:8px}
+.field{width:100%;height:52px;border:1.5px solid #D5D8E2;border-radius:12px;padding:0 14px;font-size:17px;color:var(--ink);background:#fff;outline:none}
+.field:focus{border-color:var(--accent)}
+.pin{letter-spacing:18px;font-size:26px;text-align:center;font-weight:600}
+.btn{height:52px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-size:16px;font-weight:600;width:100%}
+.btn:disabled{opacity:.6}
+.btn.ghost{background:#F1F2F6;color:var(--ink)}
+.btn.danger{background:#FEE2E2;color:#991B1B}
+.note{background:#F4F5FA;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.45;color:var(--ink2)}
+.err{color:#B91C1C;font-size:14px;font-weight:500;min-height:20px}
+/* chats list */
+.chips{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:0;background:#F1F2F6;color:var(--ink2);font-size:14px;font-weight:500}
+.chip.on{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;width:100%;border:0;background:#fff;text-align:left;min-height:72px}
+.row:active{background:#F6F7FB}
+.av{width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0;position:relative}
+.av .dot{position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:7px;background:#16A34A;border:2px solid #fff}
+.rbody{flex:1;min-width:0;border-bottom:1px solid #F0F1F5;padding-bottom:10px;display:flex;flex-direction:column;gap:3px}
+.rtop,.rbot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rname{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtime{font-size:12px;color:var(--muted);flex-shrink:0;font-weight:500}
+.rtime.new{color:var(--accent);font-weight:700}
+.rlast{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px;min-width:0}
+.rlast span{overflow:hidden;text-overflow:ellipsis}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.empty{padding:48px 28px;text-align:center;color:var(--muted);font-size:15px;line-height:1.5}
+.fab{position:absolute;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(21,24,38,.25)}
+/* chat */
+.chatbar .av{width:40px;height:40px;font-size:14px}
+.ctitle{flex:1;min-width:0;padding-left:8px}
+.ctitle b{display:block;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctitle small{display:block;font-size:12px;color:#DCE0FF;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msgs{flex:1;overflow-y:auto;background:var(--bg);padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.day{align-self:center;background:#fff;color:var(--muted);font-size:12px;font-weight:500;padding:5px 12px;border-radius:8px;margin:6px 0}
+.b{max-width:80%;border-radius:14px;padding:7px 11px 5px;background:#fff;align-self:flex-start;word-wrap:break-word;overflow-wrap:anywhere}
+.b.me{align-self:flex-end;background:var(--mine)}
+.b .who{font-size:13px;font-weight:600;margin-bottom:1px}
+.b .txt{font-size:15px;line-height:1.4;white-space:pre-wrap}
+.b .meta{font-size:11px;color:var(--muted);text-align:right;margin-top:2px;display:flex;justify-content:flex-end;align-items:center;gap:4px}
+.b.me .meta{color:var(--ink2)}
+.b img.ph{display:block;width:240px;max-width:100%;min-height:120px;border-radius:10px;background:#C7CEF5;object-fit:cover;margin-top:2px}
+.b a.filebox{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.05);border-radius:10px;padding:10px 12px;color:var(--ink);text-decoration:none;margin-top:2px;max-width:240px}
+.fileicon{width:36px;height:42px;border-radius:6px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tick{display:inline-flex}
+.tick svg{width:18px;height:12px}
+.typing{font-size:13px;color:var(--muted);font-style:italic;padding:2px 4px}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--bg);flex-shrink:0}
+.inbox{flex:1;background:#fff;border-radius:24px;display:flex;align-items:flex-end;padding:2px 4px;min-height:48px}
+.inbox textarea{flex:1;border:0;outline:none;resize:none;font-size:16px;line-height:22px;padding:12px 6px;max-height:120px;background:transparent;color:var(--ink)}
+.send{width:48px;height:48px;border-radius:24px;border:0;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* forms & lists */
+.pad{padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.sect{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.4px;margin:8px 0 -4px}
+.line{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #F0F1F5;min-height:60px}
+.line:last-child{border-bottom:0}
+.line .grow{flex:1;min-width:0}
+.line .t{font-size:15px;font-weight:600}
+.line .s{font-size:12px;color:var(--muted);margin-top:2px}
+.small{height:36px;padding:0 12px;border-radius:10px;border:0;background:#F1F2F6;color:var(--ink);font-size:13px;font-weight:600}
+.check{width:24px;height:24px;accent-color:var(--accent)}
+.colors{display:flex;gap:10px}
+.sw{width:40px;height:40px;border-radius:20px;border:3px solid transparent}
+.sw.on{border-color:var(--ink)}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#151826;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center;z-index:9}
+.toast.on{opacity:1}
+.offline{background:#FEF3C7;color:#7C2D12;font-size:13px;text-align:center;padding:6px;display:none;flex-shrink:0}
+.offline.on{display:block}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;height:48px;border-radius:12px;border:1.5px solid #D5D8E2;background:#fff;font-size:16px;font-weight:600;color:var(--ink)}
+.seg button.on{border-color:var(--accent);background:#F0F2FF}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- LOGIN -->
+  <section class="screen login" id="s-login">
+    <div class="center">
+      <div class="logo"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg></div>
+      <h2 class="big">BansChat</h2>
+      <p class="sub">Private chat for your teams, temple and family</p>
+    </div>
+    <form id="loginForm" style="display:flex;flex-direction:column;gap:18px">
+      <div>
+        <label class="lbl" for="phone">Phone number</label>
+        <input class="field" id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(209) 555-0142" required>
+      </div>
+      <div>
+        <label class="lbl" for="pin">4-digit PIN</label>
+        <input class="field pin" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" placeholder="••••" required>
+      </div>
+      <div class="err" id="loginErr" role="alert"></div>
+      <button class="btn" id="loginBtn" type="submit">Sign in</button>
+    </form>
+    <div class="note">First time? Ask your group admin to add your phone number. Then type any 4 digits you will remember: that becomes your PIN.</div>
+  </section>
+
+  <!-- CHATS LIST -->
+  <section class="screen" id="s-chats">
+    <header class="bar">
+      <h1>BansChat</h1>
+      <button class="ibtn" id="adminBtn" aria-label="Admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></button>
+      <button class="ibtn" id="settingsBtn" aria-label="My profile and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.2 3.4-3.4 5.8-3.4s4.5 1.2 5.8 3.4"/></svg></button>
+    </header>
+    <div class="offline" id="offline1">No connection. Trying again…</div>
+    <div class="chips" role="tablist">
+      <button class="chip on" data-f="all">All</button>
+      <button class="chip" data-f="unread">Unread</button>
+      <button class="chip" data-f="group">Groups</button>
+    </div>
+    <div class="scroll" id="chatList"></div>
+    <button class="fab" id="newChatBtn" aria-label="New chat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  </section>
+
+  <!-- CHAT -->
+  <section class="screen" id="s-chat">
+    <header class="bar chatbar">
+      <button class="ibtn" id="backBtn" aria-label="Back to chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="av" id="chatAv"></div>
+      <div class="ctitle"><b id="chatName"></b><small id="chatSub"></small></div>
+    </header>
+    <div class="offline" id="offline2">No connection. Messages will send when you're back online.</div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="composer">
+      <div class="inbox">
+        <button class="ibtn" id="attachBtn" aria-label="Send photo or file" style="color:var(--muted)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-8.2 8.2a5 5 0 01-7-7L13 4.5a3.3 3.3 0 014.7 4.7l-8.2 8.2a1.7 1.7 0 01-2.4-2.4l7.6-7.6"/></svg></button>
+        <label class="sr" for="msgInput">Message</label>
+        <textarea id="msgInput" rows="1" placeholder="Message"></textarea>
+        <button class="ibtn" id="cameraBtn" aria-label="Take photo" style="color:var(--muted)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      </div>
+      <button class="send" id="sendBtn" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
+    </div>
+    <input type="file" id="fileInput" hidden>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+  </section>
+
+  <!-- NEW CHAT -->
+  <section class="screen" id="s-new">
+    <header class="bar light">
+      <button class="ibtn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1 style="font-size:18px;font-weight:600;padding-left:4px">New chat</h1>
+    </header>
+    <div class="pad" style="padding-bottom:0"><label class="sr" for="userSearch">Search people</label><input class="field" id="userSearch" placeholder="Search by name"></div>
+    <div class="scroll" id="userList" style="padding-top:8px"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" id="s-settings">
+    <header class="bar light">
+      <button class="ibtn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1 style="font-size:18px;font-weight:600;padding-left:4px">Settings</h1>
+    </header>
+    <div class="scroll"><div class="pad">
+      <div class="card"><div class="line"><div class="av" id="meAv"></div><div class="grow"><div class="t" id="meName"></div><div class="s" id="mePhone"></div></div></div></div>
+      <div class="sect">READING LANGUAGE</div>
+      <div class="seg" id="langSeg">
+        <button data-l="en">English</button><button data-l="hi">हिंदी</button><button data-l="pa">ਪੰਜਾਬੀ</button>
+      </div>
+      <div class="note">Auto-translate arrives in the next update. Your choice is saved now.</div>
+      <button class="btn ghost" id="installBtn" hidden>Add BansChat to home screen</button>
+      <button class="btn danger" id="logoutBtn">Sign out</button>
+    </div></div>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="screen" id="s-admin">
+    <header class="bar light">
+      <button class="ibtn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1 style="font-size:18px;font-weight:600;padding-left:4px">Admin</h1>
+    </header>
+    <div class="scroll"><div class="pad">
+      <div class="sect">ADD A PERSON</div>
+      <form class="card" id="addUserForm" style="padding:14px;display:flex;flex-direction:column;gap:12px">
+        <div><label class="lbl" for="auName">Name</label><input class="field" id="auName" required></div>
+        <div><label class="lbl" for="auPhone">Phone number</label><input class="field" id="auPhone" type="tel" inputmode="numeric" required></div>
+        <div><label class="lbl" for="auGroup">Add to group (optional)</label><select class="field" id="auGroup"></select></div>
+        <label style="display:flex;align-items:center;gap:10px;font-size:15px"><input type="checkbox" class="check" id="auAdmin"> Make admin</label>
+        <button class="btn" type="submit">Add person</button>
+      </form>
+
+      <div class="sect">CREATE A GROUP</div>
+      <form class="card" id="groupForm" style="padding:14px;display:flex;flex-direction:column;gap:12px">
+        <div><label class="lbl" for="gName">Group name</label><input class="field" id="gName" placeholder="Juice It Up Staff" required></div>
+        <div><span class="lbl">Color</span><div class="colors" id="gColors"></div></div>
+        <div><span class="lbl">Members</span><div class="card" id="gMembers" style="max-height:260px;overflow-y:auto"></div></div>
+        <button class="btn" type="submit">Create group</button>
+      </form>
+
+      <div class="sect">GROUPS</div>
+      <div class="card" id="groupsAdmin"></div>
+
+      <div class="sect">PEOPLE</div>
+      <div class="card" id="peopleAdmin"></div>
+    </div></div>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+// Paste your Apps Script Web app URL here (ends with /exec):
+const API_URL_DEFAULT = 'PASTE_YOUR_WEB_APP_URL_HERE';
+
+/* ================= STATE ================= */
+const qs = new URLSearchParams(location.search);
+if (qs.get('api')) localStorage.setItem('bc_api', qs.get('api'));
+const API_URL = localStorage.getItem('bc_api') || API_URL_DEFAULT;
+const S = {
+  token: localStorage.getItem('bc_token') || '',
+  me: JSON.parse(localStorage.getItem('bc_me') || 'null'),
+  chats: [], ver: '', online: {}, filter: 'all',
+  chat: null, msgs: [], lastId: 0, readBy: 0, pending: [],
+  users: [], groups: [], timer: null, lastActive: Date.now(), screen: 'login', history: []
+};
+const COLORS = ['#2F3FBF', '#C2410C', '#0F766E', '#7C3AED', '#B45309', '#BE185D'];
+const SOFT = [['#E3E7FF','#1F2B8F'],['#FFE8D6','#9A3412'],['#DCFCE7','#166534'],['#FEF3C7','#92400E'],['#FCE7F3','#9D174D'],['#E0F2FE','#075985'],['#EDE9FE','#5B21B6'],['#F1F5F9','#334155']];
+
+/* ================= HELPERS ================= */
+const $ = (id) => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat().forEach((c) => { if (c !== null && c !== undefined && c !== false) el.append(c.nodeType ? c : String(c)); });
+  return el;
+}
+function svg(markup) { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; }
+function initials(name) { const p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase(); }
+function hashN(s) { let n = 0; for (const c of String(s)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n; }
+function avatar(name, key, online, color) {
+  const pair = SOFT[hashN(key || name) % SOFT.length];
+  const style = color ? `background:${color};color:#fff` : `background:${pair[0]};color:${pair[1]}`;
+  return h('div', { class: 'av', style }, initials(name), online ? h('span', { class: 'dot', 'aria-label': 'online' }) : null);
+}
+function fmtPhone(p) { p = String(p || ''); return p.length === 10 ? `(${p.slice(0,3)}) ${p.slice(3,6)}-${p.slice(6)}` : p; }
+function fmtTime(ts) { return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function dayLabel(ts) {
+  const d = new Date(ts), t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1);
+  if (d.toDateString() === t.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function listTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts), t = new Date();
+  if (d.toDateString() === t.toDateString()) return fmtTime(ts);
+  const lbl = dayLabel(ts); return lbl === 'Yesterday' ? lbl : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+const TICK = (color) => svg(`<span class="tick" style="color:${color}"><svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6.5l3.5 3.5L11 2"/><path d="M8.5 10L17 2"/></svg></span>`);
+const CLOCK = () => svg(`<span class="tick" style="color:#8A8F9C"><svg viewBox="0 0 24 24" style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-label="sending"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>`);
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function senderColor(phone) { return ['#B45309','#0F766E','#7C3AED','#BE185D','#2F3FBF','#9A3412'][hashN(phone) % 6]; }
+
+/* ================= API ================= */
+async function api(action, data) {
+  if (!API_URL || API_URL.indexOf('PASTE_') === 0) throw new Error('App not set up yet: add the Web app URL in index.html.');
+  const body = JSON.stringify(Object.assign({ action, token: S.token }, data || {}));
+  let res;
+  try {
+    res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, redirect: 'follow' });
+  } catch (e) { setOffline(true); throw new Error('No connection'); }
+  setOffline(false);
+  const out = await res.json();
+  if (!out.ok && out.error === 'SIGNED_OUT') { signOut(true); throw new Error('Please sign in again.'); }
+  return out;
+}
+function setOffline(on) { $('offline1').classList.toggle('on', on); $('offline2').classList.toggle('on', on); }
+
+/* ================= NAV ================= */
+function show(name, push = true) {
+  if (push && S.screen && S.screen !== name && S.screen !== 'login') { S.history.push(S.screen); history.pushState({ s: name }, ''); }
+  document.querySelectorAll('.screen').forEach((s) => s.classList.remove('on'));
+  $('s-' + name).classList.add('on');
+  S.screen = name;
+  schedule(0);
+}
+function back() { const prev = S.history.pop() || 'chats'; if (S.screen === 'chat') S.chat = null; show(prev, false); if (prev === 'chats') loadChats().catch(() => {}); }
+// In-app Back buttons use the browser history, so the phone's own Back button works the same way.
+function goBack() { if (S.history.length) history.back(); else back(); }
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', goBack));
+window.addEventListener('popstate', () => { if (S.screen !== 'chats' && S.screen !== 'login') back(); });
+
+/* ================= LOGIN ================= */
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('loginBtn'); btn.disabled = true; $('loginErr').textContent = '';
+  try {
+    const out = await api('login', { phone: $('phone').value, pin: $('pin').value });
+    if (!out.ok) { $('loginErr').textContent = out.error; return; }
+    S.token = out.token; S.me = out.me;
+    localStorage.setItem('bc_token', S.token); localStorage.setItem('bc_me', JSON.stringify(S.me));
+    if (out.firstTime) toast('PIN saved. Remember it for next time.');
+    $('pin').value = '';
+    enterApp();
+  } catch (err) { $('loginErr').textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+function signOut(silent) {
+  if (!silent && S.token) api('logout').catch(() => {});
+  S.token = ''; S.me = null; S.chats = []; S.ver = ''; S.history = [];
+  localStorage.removeItem('bc_token'); localStorage.removeItem('bc_me');
+  show('login', false);
+}
+$('logoutBtn').addEventListener('click', () => signOut(false));
+
+function enterApp() {
+  $('adminBtn').hidden = S.me.role !== 'admin';
+  S.history = [];
+  show('chats', false);
+  renderChats();
+}
+
+/* ================= CHATS LIST ================= */
+document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+  document.querySelectorAll('.chip').forEach((x) => x.classList.remove('on'));
+  c.classList.add('on'); S.filter = c.dataset.f; renderChats();
+}));
+async function loadChats() {
+  const out = await api('chats', { since: S.ver });
+  if (!out.ok) return;
+  S.online = out.online || {};
+  if (!out.same) { S.chats = out.chats; S.ver = out.ver; }
+  renderChats();
+}
+function renderChats() {
+  const box = $('chatList'); box.textContent = '';
+  let list = S.chats;
+  if (S.filter === 'unread') list = list.filter((c) => c.unread);
+  if (S.filter === 'group') list = list.filter((c) => c.kind === 'group');
+  const unreadTotal = S.chats.filter((c) => c.unread).length;
+  document.querySelector('[data-f=unread]').textContent = unreadTotal ? `Unread ${unreadTotal}` : 'Unread';
+  if (!list.length) {
+    box.append(h('div', { class: 'empty' }, S.chats.length ? 'Nothing here.' :
+      (S.me && S.me.role === 'admin' ? 'No chats yet. Tap the shield button to add people and create your first group.' : 'No chats yet. Tap + to message someone.')));
+    return;
+  }
+  list.forEach((c) => {
+    const online = c.kind === 'direct' && S.online[c.other];
+    const mine = c.last && c.last.sender === S.me.phone;
+    let lastText = c.last ? (c.last.type === 'image' ? 'Photo' : c.last.type === 'file' ? 'File: ' + c.last.fileName : c.last.text) : 'No messages yet';
+    if (c.last && c.kind === 'group' && !mine) lastText = c.last.senderName.split(' ')[0] + ': ' + lastText;
+    const tick = mine ? TICK(c.readBy >= c.last.id ? 'var(--blue)' : 'var(--grey)') : null;
+    box.append(h('button', { class: 'row', onclick: () => openChat(c) },
+      avatar(c.name, c.id, online, c.kind === 'group' ? c.color : null),
+      h('div', { class: 'rbody' },
+        h('div', { class: 'rtop' }, h('span', { class: 'rname' }, c.name), h('span', { class: 'rtime' + (c.unread ? ' new' : '') }, listTime(c.last ? c.last.ts : 0))),
+        h('div', { class: 'rbot' }, h('span', { class: 'rlast' }, tick, h('span', null, lastText)), c.unread ? h('span', { class: 'badge' }, c.unread) : null))));
+  });
+}
+
+/* ================= CHAT ================= */
+function openChat(c) {
+  S.chat = c; S.msgs = []; S.lastId = 0; S.readBy = c.readBy || 0; S.pending = [];
+  $('chatName').textContent = c.name;
+  const av = $('chatAv'); av.replaceWith(Object.assign(avatar(c.name, c.id, false, c.kind === 'group' ? c.color : null), { id: 'chatAv' }));
+  updateSub([]);
+  $('msgs').textContent = ''; $('msgs').append(h('div', { class: 'empty' }, 'Loading…'));
+  show('chat');
+  S.lastActive = Date.now();
+}
+$('backBtn').addEventListener('click', goBack);
+function updateSub(typing) {
+  const c = S.chat; if (!c) return;
+  let sub;
+  if (typing && typing.length) {
+    sub = c.kind === 'group' ? nameOf(typing[0]).split(' ')[0] + ' is typing…' : 'typing…';
+  } else if (c.kind === 'direct') {
+    sub = S.online[c.other] ? 'online' : fmtPhone(c.other);
+  } else {
+    const on = (c.members || []).filter((p) => p !== S.me.phone && S.online[p]).length;
+    sub = `${(c.members || []).length} members` + (on ? ` · ${on} online` : '');
+  }
+  $('chatSub').textContent = sub;
+}
+function nameOf(phone) { const u = S.users.find((x) => x.phone === phone); if (u) return u.name; const m = S.msgs.find((x) => x.sender === phone); return m ? m.senderName : fmtPhone(phone); }
+async function loadMessages() {
+  const c = S.chat; if (!c) return;
+  const out = await api('messages', { chatId: c.id, after: S.lastId });
+  if (!out.ok || S.chat !== c) return;
+  S.online = out.online || S.online;
+  const changedRead = out.readBy !== S.readBy; S.readBy = out.readBy;
+  if (out.messages.length) {
+    const ids = new Set(S.msgs.map((m) => m.id));
+    out.messages.forEach((m) => { if (!ids.has(m.id)) S.msgs.push(m); });
+    S.lastId = S.msgs[S.msgs.length - 1].id;
+    if (out.messages.some((m) => m.sender !== S.me.phone)) S.lastActive = Date.now();
+    renderMessages(true);
+    api('read', { chatId: c.id, upTo: S.lastId }).catch(() => {});
+    const cc = S.chats.find((x) => x.id === c.id); if (cc) cc.unread = 0;
+  } else if (changedRead || !$('msgs').querySelector('.b, .day')) {
+    renderMessages(false);
+  }
+  updateSub(out.typing);
+}
+function renderMessages(scroll) {
+  const box = $('msgs');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.textContent = '';
+  const all = S.msgs.concat(S.pending);
+  if (!all.length) box.append(h('div', { class: 'empty' }, 'Say hello! Messages you send here go only to people in this chat.'));
+  let lastDay = '';
+  all.forEach((m) => {
+    const day = dayLabel(m.ts);
+    if (day !== lastDay) { box.append(h('div', { class: 'day' }, day)); lastDay = day; }
+    const me = m.sender === S.me.phone;
+    const meta = h('div', { class: 'meta' }, fmtTime(m.ts));
+    if (me) meta.append(m.pending ? CLOCK() : TICK(S.readBy >= m.id ? 'var(--blue)' : 'var(--grey)'));
+    const b = h('div', { class: 'b' + (me ? ' me' : '') });
+    if (!me && S.chat.kind === 'group') b.append(h('div', { class: 'who', style: `color:${senderColor(m.sender)}` }, m.senderName));
+    if (m.type === 'image') {
+      const img = h('img', { class: 'ph', alt: 'Photo', loading: 'lazy', src: m.localUrl || `https://drive.google.com/thumbnail?id=${encodeURIComponent(m.fileId)}&sz=w800` });
+      if (!m.localUrl) img.addEventListener('error', () => fallbackImage(img, m.fileId), { once: true });
+      img.addEventListener('click', () => { if (m.fileId) window.open(`https://drive.google.com/file/d/${encodeURIComponent(m.fileId)}/view`, '_blank'); });
+      b.append(img);
+    } else if (m.type === 'file' || m.type === 'audio') {
+      const ext = (m.fileName.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
+      b.append(h('a', { class: 'filebox', href: m.fileId ? `https://drive.google.com/file/d/${encodeURIComponent(m.fileId)}/view` : '#', target: '_blank', rel: 'noopener' },
+        h('span', { class: 'fileicon' }, ext), h('span', { style: 'min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, m.fileName)));
+    }
+    if (m.text) b.append(h('div', { class: 'txt' }, m.text));
+    b.append(meta);
+    box.append(b);
+  });
+  if (scroll || nearBottom) box.scrollTop = box.scrollHeight;
+}
+const fallbackCache = {};
+async function fallbackImage(img, fileId) {
+  try {
+    if (!fallbackCache[fileId]) {
+      const out = await api('file', { fileId });
+      if (!out.ok) return;
+      fallbackCache[fileId] = `data:${out.mime};base64,${out.data}`;
+    }
+    img.src = fallbackCache[fileId];
+  } catch (e) { /* leave placeholder */ }
+}
+
+/* send text */
+const input = $('msgInput');
+input.addEventListener('input', () => {
+  input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  S.lastActive = Date.now();
+  if (S.chat && (!S.typingSent || Date.now() - S.typingSent > 4000)) { S.typingSent = Date.now(); api('typing', { chatId: S.chat.id }).catch(() => {}); }
+});
+input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); sendText(); } });
+$('sendBtn').addEventListener('click', sendText);
+async function sendText() {
+  const text = input.value.trim(); if (!text || !S.chat) return;
+  input.value = ''; input.style.height = 'auto'; input.focus();
+  const clientId = 'c' + Date.now() + Math.random();
+  const temp = { id: Infinity, clientId, sender: S.me.phone, senderName: S.me.name, type: 'text', text, ts: Date.now(), pending: true };
+  S.pending.push(temp); renderMessages(true); S.lastActive = Date.now();
+  await deliver(temp, () => api('send', { chatId: S.chat.id, text, clientId }));
+}
+async function deliver(temp, call, tries = 0) {
+  const chat = S.chat;
+  try {
+    const out = await call();
+    if (!out.ok) throw new Error(out.error);
+    S.pending = S.pending.filter((p) => p !== temp);
+    if (S.chat === chat && !S.msgs.some((m) => m.id === out.message.id)) {
+      // Any messages from others saved in between are fetched by the next check.
+      S.msgs.push(out.message); S.msgs.sort((a, b) => a.id - b.id);
+    }
+    renderMessages(true);
+    schedule(300);
+  } catch (err) {
+    if (tries < 4 && /connection|Busy/i.test(err.message)) { setTimeout(() => deliver(temp, call, tries + 1), 2000 * (tries + 1)); return; }
+    S.pending = S.pending.filter((p) => p !== temp); renderMessages(false);
+    toast('Not sent: ' + err.message);
+  }
+}
+
+/* photos and files */
+$('attachBtn').addEventListener('click', () => $('fileInput').click());
+$('cameraBtn').addEventListener('click', () => $('cameraInput').click());
+$('fileInput').addEventListener('change', (e) => { if (e.target.files[0]) sendFile(e.target.files[0]); e.target.value = ''; });
+$('cameraInput').addEventListener('change', (e) => { if (e.target.files[0]) sendFile(e.target.files[0]); e.target.value = ''; });
+async function sendFile(file) {
+  if (!S.chat) return;
+  const isImg = /^image\/(jpeg|png|webp|gif|heic|heif)/.test(file.type);
+  let data, mime = file.type || 'application/octet-stream', name = file.name || 'file';
+  try {
+    if (isImg && file.type !== 'image/gif') {
+      const r = await shrinkImage(file); data = r.data; mime = 'image/jpeg'; name = name.replace(/\.\w+$/, '') + '.jpg';
+    } else {
+      if (file.size > 8 * 1024 * 1024) { toast('File is too big (max 8 MB).'); return; }
+      data = await toBase64(file);
+    }
+  } catch (e) { toast('Could not read that file.'); return; }
+  const temp = { id: Infinity, sender: S.me.phone, senderName: S.me.name, type: isImg ? 'image' : 'file', text: '', fileName: name, ts: Date.now(), pending: true, localUrl: isImg ? `data:${mime};base64,${data}` : null };
+  S.pending.push(temp); renderMessages(true);
+  await deliver(temp, () => api('upload', { chatId: S.chat.id, data, mime, name }));
+}
+function toBase64(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+}
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const max = 1280; let w = img.naturalWidth, hh = img.naturalHeight;
+      if (Math.max(w, hh) > max) { const s = max / Math.max(w, hh); w = Math.round(w * s); hh = Math.round(hh * s); }
+      const c = document.createElement('canvas'); c.width = w; c.height = hh;
+      c.getContext('2d').drawImage(img, 0, 0, w, hh); URL.revokeObjectURL(url);
+      res({ data: c.toDataURL('image/jpeg', 0.75).split(',')[1] });
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+
+/* ================= NEW CHAT ================= */
+$('newChatBtn').addEventListener('click', async () => { show('new'); $('userSearch').value = ''; await loadUsers(); renderUsers(); });
+$('userSearch').addEventListener('input', renderUsers);
+async function loadUsers() { const out = await api('users'); if (out.ok) { S.users = out.users; S.groups = out.groups || []; } }
+function renderUsers() {
+  const box = $('userList'); box.textContent = '';
+  const q = $('userSearch').value.trim().toLowerCase();
+  const list = S.users.filter((u) => u.phone !== S.me.phone && (!q || u.name.toLowerCase().includes(q)));
+  if (!list.length) { box.append(h('div', { class: 'empty' }, 'No people found. An admin adds people.')); return; }
+  list.forEach((u) => box.append(h('button', { class: 'row', onclick: () => {
+      const id = 'd_' + [S.me.phone, u.phone].sort().join('_');
+      const existing = S.chats.find((c) => c.id === id);
+      S.history = ['chats'];
+      openChat(existing || { id, kind: 'direct', name: u.name, other: u.phone, members: [S.me.phone, u.phone], readBy: 0 });
+    } },
+    avatar(u.name, u.phone, S.online[u.phone]),
+    h('div', { class: 'rbody' }, h('span', { class: 'rname' }, u.name), h('span', { class: 'rlast' }, h('span', null, fmtPhone(u.phone)))))));
+}
+
+/* ================= SETTINGS ================= */
+$('settingsBtn').addEventListener('click', () => {
+  const a = avatar(S.me.name, S.me.phone); a.id = 'meAv'; $('meAv').replaceWith(a);
+  $('meName').textContent = S.me.name; $('mePhone').textContent = fmtPhone(S.me.phone) + (S.me.role === 'admin' ? ' · Admin' : '');
+  document.querySelectorAll('#langSeg button').forEach((b) => b.classList.toggle('on', b.dataset.l === (S.me.lang || 'en')));
+  show('settings');
+});
+document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', async () => {
+  S.me.lang = b.dataset.l; localStorage.setItem('bc_me', JSON.stringify(S.me));
+  document.querySelectorAll('#langSeg button').forEach((x) => x.classList.toggle('on', x === b));
+  try { await api('setLang', { lang: b.dataset.l }); toast('Saved'); } catch (e) { toast(e.message); }
+}));
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+$('installBtn').addEventListener('click', async () => { if (installEvt) { installEvt.prompt(); installEvt = null; $('installBtn').hidden = true; } });
+
+/* ================= ADMIN ================= */
+let pickColor = COLORS[0];
+$('adminBtn').addEventListener('click', async () => { show('admin'); await loadUsers(); renderAdmin(); });
+function renderAdmin() {
+  const sel = $('auGroup'); sel.textContent = '';
+  sel.append(h('option', { value: '' }, 'No group'));
+  S.groups.forEach((g) => sel.append(h('option', { value: g.id }, g.name)));
+  const cbox = $('gColors'); cbox.textContent = '';
+  COLORS.forEach((c) => cbox.append(h('button', { type: 'button', class: 'sw' + (c === pickColor ? ' on' : ''), style: `background:${c}`, 'aria-label': 'Color ' + c,
+    onclick: () => { pickColor = c; renderAdmin(); } })));
+  const mbox = $('gMembers'); const keep = new Set([...mbox.querySelectorAll('input:checked')].map((i) => i.value)); mbox.textContent = '';
+  S.users.filter((u) => u.phone !== S.me.phone).forEach((u) => mbox.append(h('label', { class: 'line', style: 'min-height:52px' },
+    h('input', { type: 'checkbox', class: 'check', value: u.phone, checked: keep.has(u.phone) }), h('div', { class: 'grow' }, h('div', { class: 't' }, u.name), h('div', { class: 's' }, fmtPhone(u.phone))))));
+  if (!mbox.children.length) mbox.append(h('div', { class: 'line s' }, 'Add people first.'));
+  const gbox = $('groupsAdmin'); gbox.textContent = '';
+  if (!S.groups.length) gbox.append(h('div', { class: 'line s' }, 'No groups yet.'));
+  S.groups.forEach((g) => gbox.append(h('div', { class: 'line' }, avatar(g.name, g.id, false, g.color),
+    h('div', { class: 'grow' }, h('div', { class: 't' }, g.name), h('div', { class: 's' }, g.members.length + ' members')))));
+  const pbox = $('peopleAdmin'); pbox.textContent = '';
+  S.users.forEach((u) => pbox.append(h('div', { class: 'line' }, avatar(u.name, u.phone, S.online[u.phone]),
+    h('div', { class: 'grow' }, h('div', { class: 't' }, u.name + (u.role === 'admin' ? ' · Admin' : '')), h('div', { class: 's' }, fmtPhone(u.phone) + (u.hasPin ? '' : ' · not signed in yet'))),
+    u.phone !== S.me.phone && u.hasPin ? h('button', { class: 'small', onclick: async () => {
+      if (!confirmAction(`Reset PIN for ${u.name}? They will pick a new PIN next time they sign in.`)) return;
+      const out = await api('resetPin', { phone: u.phone }); toast(out.ok ? 'PIN reset' : out.error); await loadUsers(); renderAdmin();
+    } }, 'Reset PIN') : null)));
+}
+function confirmAction(msg) { return window.__autoConfirm ? true : window.confirm(msg); }
+$('addUserForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const out = await api('addUser', { name: $('auName').value, phone: $('auPhone').value, role: $('auAdmin').checked ? 'admin' : 'member', groupId: $('auGroup').value });
+  if (!out.ok) { toast(out.error); return; }
+  toast(`${out.user.name} added. Tell them to sign in with their phone number.`);
+  $('auName').value = ''; $('auPhone').value = ''; $('auAdmin').checked = false;
+  S.ver = ''; await loadUsers(); renderAdmin();
+});
+$('groupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const phones = [...$('gMembers').querySelectorAll('input:checked')].map((i) => i.value);
+  const out = await api('createGroup', { name: $('gName').value, color: pickColor, phones });
+  if (!out.ok) { toast(out.error); return; }
+  toast('Group created'); $('gName').value = ''; $('gMembers').querySelectorAll('input').forEach((i) => (i.checked = false));
+  S.ver = ''; await loadUsers(); renderAdmin();
+});
+
+/* ================= POLLING ================= */
+// Checks for new messages: every 2.5 s in an active chat, slower when idle, paused when the app is hidden.
+function interval() {
+  const idle = Date.now() - S.lastActive;
+  if (S.screen === 'chat') return idle < 60000 ? 2500 : idle < 300000 ? 8000 : 20000;
+  if (S.screen === 'chats') return idle < 300000 ? 5000 : 20000;
+  return 15000;
+}
+function schedule(ms) {
+  clearTimeout(S.timer);
+  if (!S.token || document.hidden || S.screen === 'login') return;
+  S.timer = setTimeout(tick, ms === undefined ? interval() : ms);
+}
+let busy = false;
+async function tick() {
+  if (busy) { schedule(); return; }
+  busy = true;
+  try {
+    if (S.screen === 'chat') await loadMessages();
+    else if (S.screen === 'chats') await loadChats();
+  } catch (e) { /* offline banner already shown */ }
+  busy = false;
+  schedule();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.lastActive = Date.now(); schedule(0); } else clearTimeout(S.timer); });
+['touchstart', 'scroll', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { const was = Date.now() - S.lastActive > 60000; S.lastActive = Date.now(); if (was) schedule(0); }, { passive: true, capture: true }));
+
+/* ================= START ================= */
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (S.token && S.me) enterApp(); else show('login', false);
+</script>
+</body>
+</html>
