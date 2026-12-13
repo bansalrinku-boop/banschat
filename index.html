@@ -13,6 +13,7 @@
 <style>
 :root{--accent:#2F3FBF;--accent-dark:#1F2B8F;--accent-soft:#E3E7FF;--mine:#DDE2FF;--ink:#151826;--ink2:#3D4252;--muted:#5B6170;--line:#ECEEF4;--bg:#EEF0F6;--blue:#1D6FE0;--grey:#8A8F9C;--red:#DC2626}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font-family:inherit;font-size:16px}
 button{cursor:pointer}
@@ -179,6 +180,32 @@ label.lbl{font-size:14px;font-weight:600;display:block;margin-bottom:8px}
     </header>
     <div class="pad" style="padding-bottom:0"><label class="sr" for="userSearch">Search people</label><input class="field" id="userSearch" placeholder="Search by name"></div>
     <div class="scroll" id="userList" style="padding-top:8px"></div>
+  </section>
+
+  <!-- INVITE -->
+  <section class="screen" id="s-invite">
+    <header class="bar light">
+      <button class="ibtn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1 style="font-size:18px;font-weight:600;padding-left:4px">Invite someone</h1>
+    </header>
+    <div class="scroll"><div class="pad">
+      <form id="inviteForm" style="display:flex;flex-direction:column;gap:14px">
+        <p class="sub" style="margin:0;color:var(--ink2)">Add their name and number. They can sign in right away and pick their own PIN.</p>
+        <div><label class="lbl" for="invName">Their name</label><input class="field" id="invName" autocomplete="off" required></div>
+        <div><label class="lbl" for="invPhone">Their phone number</label><input class="field" id="invPhone" type="tel" inputmode="numeric" autocomplete="off" required></div>
+        <div><label class="lbl" for="invGroup">Add to a group (optional)</label><select class="field" id="invGroup"></select>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Only groups you are in</div></div>
+        <div class="err" id="invErr" role="alert"></div>
+        <button class="btn" id="invBtn" type="submit" style="height:56px;font-size:17px">Invite</button>
+      </form>
+      <div id="invDone" hidden style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:15px;font-weight:600;color:#166534" id="invDoneTitle"></div>
+        <div style="font-size:13px;color:#14532D;line-height:1.45">Now send them the app link so they can sign in:</div>
+        <a class="btn" id="invWa" target="_blank" rel="noopener" style="background:#16A34A;display:flex;align-items:center;justify-content:center;text-decoration:none;height:48px">Send on WhatsApp</a>
+        <a class="btn ghost" id="invSms" style="display:flex;align-items:center;justify-content:center;text-decoration:none;height:48px">Send a text message</a>
+        <button class="btn ghost" id="invAgain" type="button" style="height:44px;background:transparent;color:var(--accent)">Invite another person</button>
+      </div>
+    </div></div>
   </section>
 
   <!-- SETTINGS -->
@@ -560,9 +587,12 @@ $('userSearch').addEventListener('input', renderUsers);
 async function loadUsers() { const out = await api('users'); if (out.ok) { S.users = out.users; S.groups = out.groups || []; } }
 function renderUsers() {
   const box = $('userList'); box.textContent = '';
+  box.append(h('button', { class: 'row', id: 'inviteRow', onclick: openInvite },
+    h('div', { class: 'av', style: 'background:var(--accent);color:#fff' }, svg('<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c0-3.6 2.9-6 6.5-6 1.4 0 2.7.4 3.8 1M18 14v6M15 17h6"/></svg>')),
+    h('div', { class: 'rbody' }, h('span', { class: 'rname' }, 'Invite someone'), h('span', { class: 'rlast' }, h('span', null, 'Add a new person to BansChat')))));
   const q = $('userSearch').value.trim().toLowerCase();
-  const list = S.users.filter((u) => u.phone !== S.me.phone && (!q || u.name.toLowerCase().includes(q)));
-  if (!list.length) { box.append(h('div', { class: 'empty' }, 'No people found. An admin adds people.')); return; }
+  const list = S.users.filter((u) => u.active !== false && u.phone !== S.me.phone && (!q || u.name.toLowerCase().includes(q)));
+  if (!list.length) { box.append(h('div', { class: 'empty' }, 'No one here yet. Tap Invite someone to add a person.')); return; }
   list.forEach((u) => box.append(h('button', { class: 'row', onclick: () => {
       const id = 'd_' + [S.me.phone, u.phone].sort().join('_');
       const existing = S.chats.find((c) => c.id === id);
@@ -572,6 +602,37 @@ function renderUsers() {
     avatar(u.name, u.phone, S.online[u.phone]),
     h('div', { class: 'rbody' }, h('span', { class: 'rname' }, u.name), h('span', { class: 'rlast' }, h('span', null, fmtPhone(u.phone)))))));
 }
+
+/* ================= INVITE ================= */
+function openInvite() {
+  $('inviteForm').hidden = false; $('invDone').hidden = true; $('invErr').textContent = '';
+  $('invName').value = ''; $('invPhone').value = '';
+  const sel = $('invGroup'); sel.textContent = '';
+  sel.append(h('option', { value: '' }, 'No group'));
+  S.chats.filter((c) => c.kind === 'group').forEach((c) => sel.append(h('option', { value: c.id }, c.name)));
+  if (S.chat && S.chat.kind === 'group') sel.value = S.chat.id;
+  show('invite');
+  setTimeout(() => $('invName').focus(), 50);
+}
+function appLink() { return location.origin + location.pathname; }
+$('inviteForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('invBtn'); btn.disabled = true; $('invErr').textContent = '';
+  try {
+    const out = await api('invite', { name: $('invName').value, phone: $('invPhone').value, groupId: $('invGroup').value });
+    if (!out.ok) { $('invErr').textContent = out.error; return; }
+    const u = out.user, first = u.name.split(' ')[0];
+    const grp = $('invGroup').value ? $('invGroup').selectedOptions[0].textContent : '';
+    $('invDoneTitle').textContent = out.already ? `${first} already uses BansChat` + (grp ? ` and is now in ${grp}` : '') : `${first} is invited` + (grp ? ` to ${grp}` : '');
+    const msg = `Hi ${first}, join me on BansChat: ${appLink()}\nSign in with your phone number and pick any 4-digit PIN you will remember.`;
+    $('invWa').href = `https://wa.me/1${u.phone}?text=${encodeURIComponent(msg)}`;
+    $('invSms').href = `sms:+1${u.phone}?body=${encodeURIComponent(msg)}`;
+    $('inviteForm').hidden = true; $('invDone').hidden = false;
+    S.ver = ''; loadUsers().catch(() => {});
+  } catch (err) { $('invErr').textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+$('invAgain').addEventListener('click', openInvite);
 
 /* ================= SETTINGS ================= */
 $('settingsBtn').addEventListener('click', () => {
@@ -600,7 +661,7 @@ function renderAdmin() {
   COLORS.forEach((c) => cbox.append(h('button', { type: 'button', class: 'sw' + (c === pickColor ? ' on' : ''), style: `background:${c}`, 'aria-label': 'Color ' + c,
     onclick: () => { pickColor = c; renderAdmin(); } })));
   const mbox = $('gMembers'); const keep = new Set([...mbox.querySelectorAll('input:checked')].map((i) => i.value)); mbox.textContent = '';
-  S.users.filter((u) => u.phone !== S.me.phone).forEach((u) => mbox.append(h('label', { class: 'line', style: 'min-height:52px' },
+  S.users.filter((u) => u.phone !== S.me.phone && u.active !== false).forEach((u) => mbox.append(h('label', { class: 'line', style: 'min-height:52px' },
     h('input', { type: 'checkbox', class: 'check', value: u.phone, checked: keep.has(u.phone) }), h('div', { class: 'grow' }, h('div', { class: 't' }, u.name), h('div', { class: 's' }, fmtPhone(u.phone))))));
   if (!mbox.children.length) mbox.append(h('div', { class: 'line s' }, 'Add people first.'));
   const gbox = $('groupsAdmin'); gbox.textContent = '';
@@ -608,12 +669,24 @@ function renderAdmin() {
   S.groups.forEach((g) => gbox.append(h('div', { class: 'line' }, avatar(g.name, g.id, false, g.color),
     h('div', { class: 'grow' }, h('div', { class: 't' }, g.name), h('div', { class: 's' }, g.members.length + ' members')))));
   const pbox = $('peopleAdmin'); pbox.textContent = '';
-  S.users.forEach((u) => pbox.append(h('div', { class: 'line' }, avatar(u.name, u.phone, S.online[u.phone]),
-    h('div', { class: 'grow' }, h('div', { class: 't' }, u.name + (u.role === 'admin' ? ' · Admin' : '')), h('div', { class: 's' }, fmtPhone(u.phone) + (u.hasPin ? '' : ' · not signed in yet'))),
-    u.phone !== S.me.phone && u.hasPin ? h('button', { class: 'small', onclick: async () => {
+  const nameByPhone = (p) => (S.users.find((x) => x.phone === p) || {}).name || fmtPhone(p);
+  S.users.forEach((u) => {
+    const notes = [fmtPhone(u.phone)];
+    if (!u.active) notes.push('turned off');
+    else if (!u.hasPin) notes.push('not signed in yet');
+    if (u.invitedBy && u.invitedBy !== S.me.phone) notes.push('invited by ' + nameByPhone(u.invitedBy).split(' ')[0]);
+    const btns = h('div', { style: 'display:flex;flex-direction:column;gap:6px;align-items:flex-end' });
+    if (u.phone !== S.me.phone && u.hasPin && u.active) btns.append(h('button', { class: 'small', onclick: async () => {
       if (!confirmAction(`Reset PIN for ${u.name}? They will pick a new PIN next time they sign in.`)) return;
       const out = await api('resetPin', { phone: u.phone }); toast(out.ok ? 'PIN reset' : out.error); await loadUsers(); renderAdmin();
-    } }, 'Reset PIN') : null)));
+    } }, 'Reset PIN'));
+    if (u.phone !== S.me.phone) btns.append(h('button', { class: 'small', style: u.active ? 'color:#991B1B' : 'color:#166534', 'data-toggle': u.phone, onclick: async () => {
+      if (u.active && !confirmAction(`Turn off ${u.name}? They are signed out and cannot use BansChat until you turn them back on.`)) return;
+      const out = await api('setActive', { phone: u.phone, active: !u.active }); toast(out.ok ? (u.active ? 'Turned off' : 'Turned on') : out.error); await loadUsers(); renderAdmin();
+    } }, u.active ? 'Turn off' : 'Turn on'));
+    pbox.append(h('div', { class: 'line', style: u.active ? '' : 'opacity:.6' }, avatar(u.name, u.phone, u.active && S.online[u.phone]),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, u.name + (u.role === 'admin' ? ' · Admin' : '')), h('div', { class: 's' }, notes.join(' · '))), btns));
+  });
 }
 function confirmAction(msg) { return window.__autoConfirm ? true : window.confirm(msg); }
 $('addUserForm').addEventListener('submit', async (e) => {
