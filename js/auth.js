@@ -68,8 +68,8 @@ $('profileForm').addEventListener('submit', async (e) => {
 
 function signOut(silent) {
   if (!silent && S.token) api('logout').catch(() => {});
-  S.token = ''; S.me = null; S.chats = []; S.ver = ''; S.history = []; AL.seen = null;
-  localStorage.removeItem('bc_token'); localStorage.removeItem('bc_me');
+  S.token = ''; S.me = null; S.chats = []; S.ver = ''; S.history = []; AL.seen = null; S.users = []; S.usersById = {};
+  localStorage.removeItem('bc_token'); localStorage.removeItem('bc_me'); store.clear();
   $('codeWrap').hidden = true; $('pinLabel').textContent = '4-digit PIN'; $('loginBtn').textContent = 'Sign in'; $('loginNote').hidden = false;
   document.title = 'BansChat';
   show('login', false);
@@ -78,6 +78,8 @@ function signOut(silent) {
 async function enterApp() {
   $('adminBtn').hidden = S.me.role !== 'admin';
   S.history = [];
+  const cached = store.get('chats');
+  if (cached && !S.chats.length) S.chats = cached.chats; // show the last list instantly, then refresh
   show('chats', false);
   renderChats();
   api('me').then((o) => { if (o.ok) { saveMe(o.me); $('adminBtn').hidden = S.me.role !== 'admin'; } }).catch(() => {});

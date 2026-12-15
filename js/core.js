@@ -1,6 +1,7 @@
 /* BansChat - core.js
  * Shared state, small helpers, talking to the back office, moving between screens. */
 
+const APP_VERSION = '2.1.0';
 const qs = new URLSearchParams(location.search);
 if (qs.get('api')) localStorage.setItem('bc_api', qs.get('api'));
 const API_URL = localStorage.getItem('bc_api') || API_URL_DEFAULT;
@@ -10,7 +11,7 @@ const S = {
   me: JSON.parse(localStorage.getItem('bc_me') || 'null'),
   chats: [], ver: '', online: {}, filter: 'all',
   chat: null, msgs: [], lastId: 0, readBy: 0, pending: [],
-  users: [], usersById: {}, groups: [],
+  users: [], usersById: {}, groups: [], uver: '',
   timer: null, lastActive: Date.now(), screen: 'login', history: [], tickCount: 0
 };
 const COLORS = ['#2F3FBF', '#C2410C', '#0F766E', '#7C3AED', '#B45309', '#BE185D'];
@@ -88,23 +89,37 @@ async function api(action, data) {
 function setOffline(on) { $('offline1').classList.toggle('on', on); $('offline2').classList.toggle('on', on); }
 function saveMe(me) { if (me) { S.me = me; localStorage.setItem('bc_me', JSON.stringify(me)); } }
 
-async function loadUsers() {
+/* ---------- phone-side cache: reuse what the phone already has ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('bc_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('bc_' + k, JSON.stringify(v)); } catch (e) { /* storage full: skip */ } },
+  clear() { Object.keys(localStorage).filter((k) => /^bc_(users|chats|m_)/.test(k)).forEach((k) => localStorage.removeItem(k)); }
+};
+function setUsers(list, groups, uver) {
+  S.users = list; S.groups = groups || []; S.usersById = {};
+  S.users.forEach((u) => { S.usersById[u.uid] = u; });
+  if (uver !== undefined) S.uver = uver;
+}
+/** People list: fetched only when it changed on the server (the chat list tells us), otherwise reused. */
+async function loadUsers(force) {
+  if (!force && S.users.length && S.usersLoadedFor === S.uver) return;
   const out = await api('users');
   if (!out.ok) return;
-  S.users = out.users; S.groups = out.groups || [];
-  S.usersById = {};
-  S.users.forEach((u) => { S.usersById[u.uid] = u; });
+  setUsers(out.users, out.groups, S.uver);
+  S.usersLoadedFor = S.uver;
+  store.set('users', { users: S.users, groups: S.groups, uver: S.uver });
 }
+(function restoreUsers() { const c = store.get('users'); if (c) { setUsers(c.users, c.groups, c.uver); S.usersLoadedFor = c.uver; } })();
 
 /* ---------- private photos and files (fetched through the app, kept in a phone cache) ---------- */
 const fileMem = {};
-async function fileUrl(fileId) {
+async function fileUrl(fileId, chatId) {
   if (fileMem[fileId]) return fileMem[fileId];
   const key = new Request(location.origin + '/__bc_file/' + encodeURIComponent(fileId));
   let blob = null;
   try { const c = await caches.open('bc-files'); const hit = await c.match(key); if (hit) blob = await hit.blob(); } catch (e) { /* no cache */ }
   if (!blob) {
-    const out = await api('file', { fileId });
+    const out = await api('file', { fileId, chatId });
     if (!out.ok) throw new Error(out.error || 'File not found');
     const bin = atob(out.data); const arr = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);

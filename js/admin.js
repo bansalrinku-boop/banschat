@@ -2,7 +2,7 @@
  * Admin screen: add people (with invite code), create groups, manage people. Admins see phone numbers. */
 
 let pickColor = COLORS[0];
-$('adminBtn').addEventListener('click', async () => { show('admin'); await loadUsers(); renderAdmin(); });
+$('adminBtn').addEventListener('click', async () => { show('admin'); renderAdmin(); await loadUsers(true); renderAdmin(); });
 
 function showCodeSheet(user, code) {
   openSheet(`Invite code for ${user.name.split(' ')[0]}`, codeShareBox(user, code, user.phone, ''),
@@ -43,12 +43,12 @@ function renderAdmin() {
     if (u.uid !== S.me.uid && u.active && u.hasPin) btns.append(h('button', { class: 'small', 'data-reset': u.uid, onclick: async () => {
       if (!confirmAction(`Reset PIN for ${u.name}? They get a new invite code and pick a new PIN.`)) return;
       const out = await api('resetPin', { uid: u.uid }); if (!out.ok) { toast(out.error); return; }
-      showCodeSheet(out.user, out.code); await loadUsers(); renderAdmin();
+      showCodeSheet(out.user, out.code); await loadUsers(true); renderAdmin();
     } }, 'Reset PIN'));
     if (u.uid !== S.me.uid) btns.append(h('button', { class: 'small', style: u.active ? 'color:#991B1B' : 'color:#166534', 'data-toggle': u.uid, onclick: async () => {
       if (u.active && !confirmAction(`Turn off ${u.name}? They are signed out and cannot use BansChat until you turn them back on.`)) return;
       const out = await api('setActive', { uid: u.uid, active: !u.active }); toast(out.ok ? (u.active ? 'Turned off' : 'Turned on') : out.error);
-      await loadUsers(); renderAdmin();
+      await loadUsers(true); renderAdmin();
     } }, u.active ? 'Turn off' : 'Turn on'));
     pbox.append(h('div', { class: 'line', 'data-person': u.uid, style: u.active ? '' : 'opacity:.6' }, avatar(u.name, u.uid, u.active && S.online[u.uid]),
       h('div', { class: 'grow' }, h('div', { class: 't' }, u.name + (u.role === 'admin' ? ' · Admin' : '')), h('div', { class: 's' }, notes.filter(Boolean).join(' · '))), btns));
@@ -60,7 +60,7 @@ $('addUserForm').addEventListener('submit', async (e) => {
   const out = await api('addUser', { name: $('auName').value, phone: $('auPhone').value, role: $('auAdmin').checked ? 'admin' : 'member', groupId: $('auGroup').value });
   if (!out.ok) { toast(out.error); return; }
   $('auName').value = ''; $('auPhone').value = ''; $('auAdmin').checked = false;
-  S.ver = ''; await loadUsers(); renderAdmin();
+  S.ver = ''; await loadUsers(true); renderAdmin();
   if (out.code) showCodeSheet(out.user, out.code); else toast(`${out.user.name} updated`);
 });
 $('groupForm').addEventListener('submit', async (e) => {
@@ -69,5 +69,5 @@ $('groupForm').addEventListener('submit', async (e) => {
   const out = await api('createGroup', { name: $('gName').value, color: pickColor, uids });
   if (!out.ok) { toast(out.error); return; }
   toast('Group created'); $('gName').value = ''; $('gMembers').querySelectorAll('input').forEach((i) => (i.checked = false));
-  S.ver = ''; await loadUsers(); renderAdmin();
+  S.ver = ''; await loadUsers(true); renderAdmin();
 });

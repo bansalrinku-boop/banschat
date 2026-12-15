@@ -1,14 +1,18 @@
 /* BansChat - chat.js
  * One open chat: messages, sending, private photos and files, @mentions, typing. */
 
+/** Messages already on the phone show instantly; only newer ones are asked for. */
+function cacheMsgs() { if (S.chat) store.set('m_' + S.chat.id, S.msgs.slice(-60)); }
 function openChat(c) {
-  S.chat = c; S.msgs = []; S.lastId = 0; S.readBy = c.readBy || 0; S.pending = [];
+  S.chat = c; S.msgs = store.get('m_' + c.id, []); S.lastId = S.msgs.length ? S.msgs[S.msgs.length - 1].id : 0;
+  S.readBy = c.readBy || 0; S.pending = [];
   $('chatName').textContent = c.name;
   const av = avatar(c.name, c.id, false, c.kind === 'group' ? c.color : null); av.id = 'chatAv';
   $('chatAv').replaceWith(av);
   updateSub([]);
   refreshBell();
-  $('msgs').textContent = ''; $('msgs').append(h('div', { class: 'empty' }, 'Loading…'));
+  if (S.msgs.length) renderMessages(true);
+  else { $('msgs').textContent = ''; $('msgs').append(h('div', { class: 'empty' }, 'Loading…')); }
   $('suggest').hidden = true;
   show('chat');
   S.lastActive = Date.now();
@@ -51,7 +55,8 @@ async function loadMessages() {
       if (hadAny && !document.hidden && (!isMuted(c.id) || fromOthers.some((m) => mentionsMe(m.text) && prefs().mentions))) ding(true);
     }
     renderMessages(true);
-    api('read', { chatId: c.id, upTo: S.lastId }).catch(() => {});
+    cacheMsgs();
+    if (fromOthers.length) api('read', { chatId: c.id, upTo: S.lastId }).catch(() => {});
     const cc = S.chats.find((x) => x.id === c.id); if (cc) { cc.unread = 0; if (AL.seen) AL.seen[c.id] = Math.max(AL.seen[c.id] || 0, S.lastId); }
     updateTitle();
   } else if (changedRead || !$('msgs').querySelector('.b, .day')) {
@@ -90,12 +95,12 @@ function renderMessages(scroll) {
     if (m.type === 'image') {
       const img = h('img', { class: 'ph', alt: 'Photo' });
       if (m.localUrl) img.src = m.localUrl;
-      else if (m.fileId) fileUrl(m.fileId).then((u) => { img.src = u; }).catch(() => { img.alt = 'Photo could not load'; });
+      else if (m.fileId) fileUrl(m.fileId, S.chat.id).then((u) => { img.src = u; }).catch(() => { img.alt = 'Photo could not load'; });
       img.addEventListener('click', () => img.src && openViewer(img.src));
       b.append(img);
     } else if (m.type === 'file' || m.type === 'audio') {
       const ext = (m.fileName.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
-      b.append(h('button', { class: 'filebox', type: 'button', style: 'border:0;width:100%;text-align:left;cursor:pointer', onclick: () => m.fileId && downloadFile(m.fileId, m.fileName) },
+      b.append(h('button', { class: 'filebox', type: 'button', style: 'border:0;width:100%;text-align:left;cursor:pointer', onclick: () => m.fileId && downloadFile(m.fileId, m.fileName, S.chat.id) },
         h('span', { class: 'fileicon' }, ext), h('span', { style: 'min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, m.fileName)));
     }
     if (m.text) b.append(richText(m.text));
@@ -111,10 +116,10 @@ function openViewer(src) {
     h('button', { class: 'ibtn close', 'aria-label': 'Close', onclick: () => v.remove() }, '✕'));
   $('app').append(v);
 }
-async function downloadFile(fileId, name) {
+async function downloadFile(fileId, name, chatId) {
   try {
     toast('Opening…');
-    const url = await fileUrl(fileId);
+    const url = await fileUrl(fileId, chatId);
     const a = h('a', { href: url, download: name || 'file' }); document.body.append(a); a.click(); a.remove();
   } catch (e) { toast('Could not open the file.'); }
 }
@@ -166,6 +171,7 @@ async function deliver(temp, call, tries = 0) {
     if (S.chat === chat && !S.msgs.some((m) => m.id === out.message.id)) {
       // Any messages from others saved in between are fetched by the next check.
       S.msgs.push(out.message); S.msgs.sort((a, b) => a.id - b.id);
+      cacheMsgs();
     }
     renderMessages(true);
     schedule(300);

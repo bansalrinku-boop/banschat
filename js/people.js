@@ -4,7 +4,7 @@
 $('newChatBtn').addEventListener('click', async () => {
   show('new'); $('userSearch').value = '';
   renderUsers();
-  await loadUsers().catch(() => {});
+  await loadUsers().catch(() => {}); // only asks the server if the people list changed
   renderUsers();
 });
 $('userSearch').addEventListener('input', renderUsers);
@@ -67,7 +67,7 @@ $('inviteForm').addEventListener('submit', async (e) => {
     }
     done.append(h('button', { class: 'btn ghost', type: 'button', id: 'invAgain', style: 'height:44px;background:transparent;color:var(--accent);margin-top:8px', onclick: openInvite }, 'Invite another person'));
     $('inviteForm').hidden = true; done.hidden = false;
-    S.ver = ''; loadUsers().catch(() => {});
+    S.ver = ''; loadUsers(true).catch(() => {});
   } catch (err) { $('invErr').textContent = err.message; }
   finally { btn.disabled = false; }
 });

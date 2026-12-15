@@ -6,11 +6,13 @@ document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', ()
   c.classList.add('on'); S.filter = c.dataset.f; renderChats();
 }));
 
+/** Chat list: the server answers "nothing changed" in one tiny reply most of the time. */
 async function loadChats() {
   const out = await api('chats', { since: S.ver });
   if (!out.ok) return;
   S.online = out.online || {};
-  if (!out.same) { S.chats = out.chats; S.ver = out.ver; checkNewMessages(S.chats); }
+  if (!out.same) { S.chats = out.chats; S.ver = out.ver; checkNewMessages(S.chats); store.set('chats', { chats: S.chats }); }
+  if (out.uver && out.uver !== S.uver) { S.uver = out.uver; if (S.users.length) loadUsers().catch(() => {}); }
   if (S.screen === 'chats') renderChats();
 }
 
@@ -47,6 +49,6 @@ function renderChats() {
         h('div', { class: 'rtop' }, h('span', { class: 'rname' }, c.name), h('span', { class: 'rtime' + (c.unread && !muted ? ' new' : '') }, listTime(c.last ? c.last.ts : 0))),
         h('div', { class: 'rbot' }, h('span', { class: 'rlast' }, tick, h('span', null, lastText(c))),
           h('span', { style: 'display:flex;align-items:center;gap:6px;flex-shrink:0' }, mutedIcon,
-            c.unread ? h('span', { class: 'badge' + (muted ? ' muted' : '') }, c.unread) : null)))));
+            c.unread ? h('span', { class: 'badge' + (muted ? ' muted' : '') }, c.unreadMore ? c.unread + '+' : c.unread) : null)))));
   });
 }
