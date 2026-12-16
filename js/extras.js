@@ -89,7 +89,7 @@ function openEmojiPicker(onPick) {
 }
 $('emojiBtn').addEventListener('click', () => openEmojiPicker((e) => {
   const i = input.selectionStart ?? input.value.length;
-  input.value = input.value.slice(0, i) + e + input.value.slice(i); input.focus(); input.selectionStart = input.selectionEnd = i + e.length;
+  input.value = input.value.slice(0, i) + e + input.value.slice(i); input.focus(); input.selectionStart = input.selectionEnd = i + e.length; toggleMic();
 }));
 
 /* ---------- attach menu (photo, camera, poll) ---------- */

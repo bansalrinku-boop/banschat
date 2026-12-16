@@ -1,6 +1,6 @@
 // BansChat service worker: keeps the app screens available offline and makes it installable.
 // Messages always come live from the server; only the app files are cached.
-const CACHE = 'banschat-v2.4';
+const CACHE = 'banschat-v2.4.1';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './css/style.css',
   './js/config.js', './js/core.js', './js/alerts.js', './js/auth.js', './js/chats.js', './js/chat.js',
   './js/people.js', './js/admin.js', './js/settings.js', './js/extras.js', './js/groups.js', './js/push.js', './js/tools.js', './js/main.js'];

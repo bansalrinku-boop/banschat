@@ -1,7 +1,7 @@
 /* BansChat - core.js
  * Shared state, small helpers, talking to the back office, moving between screens. */
 
-var BC_VERSION = '2.4.0'; // (named differently from old config.js files on purpose)
+var BC_VERSION = '2.4.1'; // (named differently from old config.js files on purpose)
 const qs = new URLSearchParams(location.search);
 if (qs.get('api')) localStorage.setItem('bc_api', qs.get('api'));
 const API_URL = localStorage.getItem('bc_api') || API_URL_DEFAULT;

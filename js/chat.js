@@ -171,7 +171,7 @@ function suggestMentions() {
   people.forEach((u) => bar.append(h('button', { type: 'button', onclick: () => {
     const pos = input.selectionStart;
     const before = input.value.slice(0, pos).replace(/@([a-z0-9_]*)$/i, '@' + u.handle + ' ');
-    input.value = before + input.value.slice(pos);
+    input.value = before + input.value.slice(pos); toggleMic();
     input.focus(); input.selectionStart = input.selectionEnd = before.length;
     bar.hidden = true;
   } }, `${u.name.split(' ')[0]} @${u.handle}`)));
