@@ -84,4 +84,8 @@ async function enterApp() {
   renderChats();
   api('me').then((o) => { if (o.ok) { saveMe(o.me); $('adminBtn').hidden = S.me.role !== 'admin'; } }).catch(() => {});
   loadUsers().catch(() => {});
+  // Alerts when closed: one small check per app start; Firebase code loads only if alerts are on.
+  pushConfig().then(() => { if (S.screen === 'chats') renderChats(); refreshPush(); }).catch(() => {});
+  const tz = new Date().getTimezoneOffset();
+  if (prefs().tz !== tz) savePrefs({ tz }).catch(() => {}); // so quiet hours work on alerts too
 }

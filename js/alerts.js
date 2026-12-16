@@ -22,6 +22,13 @@ async function savePrefs(change) {
 }
 function muteUntil(chatId) { return prefs().mutes[chatId] || 0; }
 function isMuted(chatId) { const m = muteUntil(chatId); return m === -1 || m > Date.now(); }
+function isSmart(chatId) { return muteUntil(chatId) === -2; }
+/** Should this new message make a sound? Smart mute: only @mentions, dates/times, polls, must-read. */
+function shouldAlert(chatId, msg) {
+  if (isSmart(chatId)) return smartMatters(msg);
+  if (isMuted(chatId)) return mentionsMe(msg && msg.text) && prefs().mentions;
+  return true;
+}
 function inQuietHours(now = new Date()) {
   const q = prefs().quiet;
   if (!q.on) return false;
@@ -62,9 +69,9 @@ function ding(soft) {
 function showBanner(chat, msg) {
   const b = $('banner');
   b.textContent = '';
-  const who = chat.kind === 'group' ? `${msg.senderName} · ${chat.name}` : chat.name;
+  const who = chat.kind === 'direct' ? chat.name : `${msg.senderName} · ${chatTitle(chat)}`;
   const text = msg.type === 'image' ? 'Photo' : msg.type === 'file' ? 'File: ' + msg.fileName : msg.text;
-  b.append(avatar(chat.name, chat.id, false, chat.kind === 'group' ? chat.color : null),
+  b.append(avatar(chat.kind === 'channel' ? chat.groupName : chat.name, chat.kind === 'channel' ? 'g_' + chat.groupId : chat.id, false, chat.kind !== 'direct' ? chat.color : null),
     h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'bt' }, who), h('div', { class: 'bx' }, text)),
     h('span', { style: 'font-size:12px;font-weight:600;color:#A5B4FC;flex-shrink:0' }, 'Open'));
   b.onclick = () => { b.classList.remove('on'); if (S.screen === 'chat') { S.history = ['chats']; } openChat(chat); };
@@ -84,8 +91,7 @@ function checkNewMessages(chats) {
     AL.seen[c.id] = Math.max(prev, last.id);
     if (first || last.id <= prev || last.sender === S.me.uid) return;
     if (S.screen === 'chat' && S.chat && S.chat.id === c.id) return; // the open chat handles its own sound
-    const mention = mentionsMe(last.text);
-    if (isMuted(c.id) && !(mention && prefs().mentions)) return;
+    if (!shouldAlert(c.id, last)) return;
     ding(false);
     showBanner(c, last);
   });
@@ -99,16 +105,16 @@ function updateTitle() {
 /* ---------- mute sheet for one chat ---------- */
 function openMuteSheet(chat) {
   const now = muteUntil(chat.id);
-  const choices = [['on', 'Sound and vibration on', 0], ['8h', 'Mute for 8 hours', 8 * 3600e3], ['1w', 'Mute for 1 week', 7 * 864e5], ['always', 'Mute always', -1]];
-  const current = now === -1 ? 'always' : now > Date.now() ? (now - Date.now() > 864e5 ? '1w' : '8h') : 'on';
+  const choices = [['on', 'Sound and vibration on', 0], ['smart', 'Smart mute: only @you, dates, polls, must-read', -2], ['8h', 'Mute for 8 hours', 8 * 3600e3], ['1w', 'Mute for 1 week', 7 * 864e5], ['always', 'Mute always', -1]];
+  const current = now === -2 ? 'smart' : now === -1 ? 'always' : now > Date.now() ? (now - Date.now() > 864e5 ? '1w' : '8h') : 'on';
   const p = prefs();
   const sheet = openSheet('Alerts for this chat');
   choices.forEach(([key, label, dur]) => {
     sheet.append(h('button', { class: 'opt', role: 'radio', 'aria-checked': key === current ? 'true' : 'false', 'data-mute': key, onclick: async () => {
-      const value = dur === -1 ? -1 : dur ? Date.now() + dur : 0;
+      const value = dur < 0 ? dur : dur ? Date.now() + dur : 0;
       const out = await savePrefs({ mutes: { [chat.id]: value } });
       closeSheet();
-      toast(out.ok ? (value ? 'Chat muted' : 'Alerts on') : out.error);
+      toast(out.ok ? (value === -2 ? 'Smart mute on' : value ? 'Chat muted' : 'Alerts on') : out.error);
       refreshBell(); renderChats(); updateTitle();
     } }, h('span', { class: 'radio' + (key === current ? ' on' : '') }), label));
   });
@@ -122,7 +128,7 @@ function openMuteSheet(chat) {
 }
 function refreshBell() {
   if (!S.chat) return;
-  const muted = isMuted(S.chat.id);
+  const muted = isMuted(S.chat.id) || isSmart(S.chat.id);
   const b = $('bellBtn');
   b.innerHTML = muted ? ICON_BELL_OFF : ICON_BELL;
   b.setAttribute('aria-label', muted ? 'Chat is muted. Change alerts' : 'Alerts for this chat');

@@ -6,8 +6,11 @@ function cacheMsgs() { if (S.chat) store.set('m_' + S.chat.id, S.msgs.slice(-60)
 function openChat(c) {
   S.chat = c; S.msgs = store.get('m_' + c.id, []); S.lastId = S.msgs.length ? S.msgs[S.msgs.length - 1].id : 0;
   S.readBy = c.readBy || 0; S.pending = [];
-  $('chatName').textContent = c.name;
-  const av = avatar(c.name, c.id, false, c.kind === 'group' ? c.color : null); av.id = 'chatAv';
+  resetExtras(); X.pins = c.pins || []; S.forceFull = false;
+  mustReadStrip();
+  $('chatName').textContent = chatTitle(c);
+  applyComposer(c);
+  const av = avatar(c.kind === 'channel' ? c.groupName : c.name, c.kind === 'channel' ? 'g_' + c.groupId : c.id, false, c.kind !== 'direct' ? c.color : null); av.id = 'chatAv';
   $('chatAv').replaceWith(av);
   updateSub([]);
   refreshBell();
@@ -27,22 +30,29 @@ function nameOf(uid) {
 function updateSub(typing) {
   const c = S.chat; if (!c) return;
   let sub;
-  if (typing && typing.length) sub = c.kind === 'group' ? nameOf(typing[0]).split(' ')[0] + ' is typing…' : 'typing…';
+  if (c.kind === 'thread') sub = typing && typing.length ? nameOf(typing[0]).split(' ')[0] + ' is typing…' : 'in ' + (S.threadParent ? S.threadParent.name : 'chat');
+  else if (typing && typing.length) sub = c.kind === 'group' ? nameOf(typing[0]).split(' ')[0] + ' is typing…' : 'typing…';
+  else if (c.kind === 'channel') sub = plural((c.members || []).length, 'member') + (c.canPost === false ? ' · admins and leads post' : '');
   else if (c.kind === 'direct') sub = S.online[c.other] ? 'online' : (c.handle ? '@' + c.handle : personLine(person(c.other)));
   else {
     const on = (c.members || []).filter((u) => u !== S.me.uid && S.online[u]).length;
-    sub = `${(c.members || []).length} members` + (on ? ` · ${on} online` : '');
+    sub = plural((c.members || []).length, 'member') + (on ? ` · ${on} online` : '');
   }
   $('chatSub').textContent = sub;
 }
 
 async function loadMessages() {
   const c = S.chat; if (!c) return;
-  const out = await api('messages', { chatId: c.id, after: S.lastId });
+  const full = S.forceFull; S.forceFull = false;
+  const out = await api('messages', { chatId: c.id, after: full ? 0 : S.lastId, cv: full ? '' : X.cv });
   if (!out.ok || S.chat !== c) return;
   S.online = out.online || S.online;
   const changedRead = out.readBy !== S.readBy; S.readBy = out.readBy;
-  if (out.messages.length) {
+  if (out.same) { if (changedRead) renderMessages(false); updateSub(out.typing); return; }
+  applyExtras(out);
+  mustReadStrip();
+  if (full) { S.msgs = out.messages.slice(); S.lastId = S.msgs.length ? S.msgs[S.msgs.length - 1].id : 0; renderMessages(false); cacheMsgs(); }
+  else if (out.messages.length) {
     const ids = new Set(S.msgs.map((m) => m.id));
     const fresh = out.messages.filter((m) => !ids.has(m.id));
     const hadAny = S.msgs.length > 0;
@@ -52,15 +62,15 @@ async function loadMessages() {
     const fromOthers = fresh.filter((m) => m.sender !== S.me.uid);
     if (fromOthers.length) {
       S.lastActive = Date.now();
-      if (hadAny && !document.hidden && (!isMuted(c.id) || fromOthers.some((m) => mentionsMe(m.text) && prefs().mentions))) ding(true);
+      if (hadAny && !document.hidden && fromOthers.some((m) => shouldAlert(c.kind === 'thread' ? c.parentChat : c.id, m))) ding(true);
     }
     renderMessages(true);
     cacheMsgs();
     if (fromOthers.length) api('read', { chatId: c.id, upTo: S.lastId }).catch(() => {});
     const cc = S.chats.find((x) => x.id === c.id); if (cc) { cc.unread = 0; if (AL.seen) AL.seen[c.id] = Math.max(AL.seen[c.id] || 0, S.lastId); }
     updateTitle();
-  } else if (changedRead || !$('msgs').querySelector('.b, .day')) {
-    renderMessages(false);
+  } else {
+    renderMessages(false); // reactions, votes, replies or read ticks changed
   }
   updateSub(out.typing);
 }
@@ -82,7 +92,8 @@ function renderMessages(scroll) {
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   box.textContent = '';
   const all = S.msgs.concat(S.pending);
-  if (!all.length) box.append(h('div', { class: 'empty' }, 'Say hello! Messages here go only to people in this chat.'));
+  if (S.chat.kind === 'thread') box.append(threadHeader());
+  else if (!all.length) box.append(h('div', { class: 'empty' }, 'Say hello! Messages here go only to people in this chat.'));
   let lastDay = '';
   all.forEach((m) => {
     const day = dayLabel(m.ts);
@@ -91,7 +102,7 @@ function renderMessages(scroll) {
     const meta = h('div', { class: 'meta' }, fmtTime(m.ts));
     if (me) meta.append(m.pending ? CLOCK() : TICK(S.readBy >= m.id ? 'var(--blue)' : 'var(--grey)'));
     const b = h('div', { class: 'b' + (me ? ' me' : ''), 'data-id': m.id });
-    if (!me && S.chat.kind === 'group') b.append(h('div', { class: 'who', style: `color:${senderColor(m.sender)}` }, m.senderName));
+    if (!me && S.chat.kind !== 'direct') b.append(h('div', { class: 'who', style: `color:${senderColor(m.sender)}` }, m.senderName));
     if (m.type === 'image') {
       const img = h('img', { class: 'ph', alt: 'Photo' });
       if (m.localUrl) img.src = m.localUrl;
@@ -103,7 +114,8 @@ function renderMessages(scroll) {
       b.append(h('button', { class: 'filebox', type: 'button', style: 'border:0;width:100%;text-align:left;cursor:pointer', onclick: () => m.fileId && downloadFile(m.fileId, m.fileName, S.chat.id) },
         h('span', { class: 'fileicon' }, ext), h('span', { style: 'min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, m.fileName)));
     }
-    if (m.text) b.append(richText(m.text));
+    if (m.text && !(m.type === 'poll' && X.polls[m.id])) b.append(richText(m.text));
+    if (!m.pending) { const ex = messageExtras(m); if (ex) b.append(ex); attachLongPress(b, m); }
     b.append(meta);
     box.append(b);
   });
@@ -183,7 +195,6 @@ async function deliver(temp, call, tries = 0) {
 }
 
 /* ---------- photos and files ---------- */
-$('attachBtn').addEventListener('click', () => $('fileInput').click());
 $('cameraBtn').addEventListener('click', () => $('cameraInput').click());
 $('fileInput').addEventListener('change', (e) => { if (e.target.files[0]) sendFile(e.target.files[0]); e.target.value = ''; });
 $('cameraInput').addEventListener('change', (e) => { if (e.target.files[0]) sendFile(e.target.files[0]); e.target.value = ''; });

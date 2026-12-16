@@ -1,7 +1,7 @@
 /* BansChat - core.js
  * Shared state, small helpers, talking to the back office, moving between screens. */
 
-const APP_VERSION = '2.1.0';
+var BC_VERSION = '2.3.0'; // (named differently from old config.js files on purpose)
 const qs = new URLSearchParams(location.search);
 if (qs.get('api')) localStorage.setItem('bc_api', qs.get('api'));
 const API_URL = localStorage.getItem('bc_api') || API_URL_DEFAULT;
@@ -40,6 +40,7 @@ function avatar(name, key, online, color) {
   const style = color ? `background:${color};color:#fff` : `background:${pair[0]};color:${pair[1]}`;
   return h('div', { class: 'av', style }, initials(name), online ? h('span', { class: 'dot', 'aria-label': 'online' }) : null);
 }
+function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
 function fmtPhone(p) { p = String(p || ''); return p.length === 10 ? `(${p.slice(0, 3)}) ${p.slice(3, 6)}-${p.slice(6)}` : p; }
 function fmtTime(ts) { return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
 function dayLabel(ts) {
@@ -140,6 +141,7 @@ function show(name, push = true) {
 }
 function back() {
   closeSheet();
+  if (S.screen === 'chat' && typeof leaveThreadIfOpen === 'function' && leaveThreadIfOpen()) { S.history.pop(); return; }
   const prev = S.history.pop() || 'chats';
   if (S.screen === 'chat') S.chat = null;
   show(prev, false);

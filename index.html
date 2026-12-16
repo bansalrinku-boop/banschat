@@ -92,15 +92,18 @@
     <header class="bar chatbar">
       <button class="ibtn" id="backBtn" aria-label="Back to chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="av" id="chatAv"></div>
-      <div class="ctitle"><b id="chatName"></b><small id="chatSub"></small></div>
+      <button class="ctitle" id="chatTitleBtn" type="button" aria-label="Chat info"><b id="chatName"></b><small id="chatSub"></small></button>
       <button class="ibtn" id="bellBtn" aria-label="Alerts for this chat" style="margin-right:4px"></button>
     </header>
+    <div class="pinstrip" id="pinStrip" hidden></div>
     <div class="offline" id="offline2">No connection. Messages will send when you're back online.</div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="suggest" id="suggest" hidden></div>
+    <div class="readonly" id="readOnly" hidden>📢 Only admins and leads post here. You can react and reply in threads.</div>
     <div class="composer">
       <div class="inbox">
         <button class="ibtn" id="attachBtn" aria-label="Send photo or file" style="color:var(--muted)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-8.2 8.2a5 5 0 01-7-7L13 4.5a3.3 3.3 0 014.7 4.7l-8.2 8.2a1.7 1.7 0 01-2.4-2.4l7.6-7.6"/></svg></button>
+        <button class="ibtn" id="emojiBtn" aria-label="Emoji" style="color:var(--muted);width:36px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 007 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg></button>
         <label class="sr" for="msgInput">Message</label>
         <textarea id="msgInput" rows="1" placeholder="Message"></textarea>
         <button class="ibtn" id="cameraBtn" aria-label="Take photo" style="color:var(--muted)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
@@ -179,6 +182,7 @@
 
       <div class="sect">PEOPLE</div>
       <div class="card" id="peopleAdmin"></div>
+      <div id="adminExtras"></div>
     </div></div>
   </section>
 
@@ -197,6 +201,9 @@
 <script src="js/people.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/groups.js"></script>
+<script src="js/push.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

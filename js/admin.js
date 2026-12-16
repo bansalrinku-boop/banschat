@@ -2,7 +2,7 @@
  * Admin screen: add people (with invite code), create groups, manage people. Admins see phone numbers. */
 
 let pickColor = COLORS[0];
-$('adminBtn').addEventListener('click', async () => { show('admin'); renderAdmin(); await loadUsers(true); renderAdmin(); });
+$('adminBtn').addEventListener('click', async () => { show('admin'); renderAdmin(); renderAdminExtras().catch(() => {}); await loadUsers(true); renderAdmin(); });
 
 function showCodeSheet(user, code) {
   openSheet(`Invite code for ${user.name.split(' ')[0]}`, codeShareBox(user, code, user.phone, ''),

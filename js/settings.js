@@ -19,7 +19,7 @@ function openSettings() {
     row('Show my number to my groups', me.showNumber ? 'On: people in your groups see it' : 'Off: only admins can see it',
       toggleBtn(me.showNumber, 'Show my number to my groups', async (v) => { const o = await api('setProfile', { showNumber: v }); if (o.ok) { saveMe(o.me); toast('Saved'); openSettings(); } }))));
 
-  body.append(h('div', { class: 'sect' }, 'ALERTS WHILE THE APP IS OPEN'), card(
+  body.append(h('div', { class: 'sect' }, 'ALERTS'), card(
     row('Sound', null, toggleBtn(p.sound, 'Sound', (v) => savePrefs({ sound: v }))),
     row('Vibrate', null, toggleBtn(p.vibrate, 'Vibrate', (v) => savePrefs({ vibrate: v }))),
     row('@mentions in muted chats', 'Still alert me when someone types my @tag', toggleBtn(p.mentions, '@mentions in muted chats', (v) => savePrefs({ mentions: v }))),
@@ -28,7 +28,12 @@ function openSettings() {
       h('label', { style: 'display:flex;align-items:center;gap:8px;font-size:14px' }, 'From', h('input', { type: 'time', class: 'timein', id: 'qStart', value: p.quiet.start })),
       h('label', { style: 'display:flex;align-items:center;gap:8px;font-size:14px' }, 'to', h('input', { type: 'time', class: 'timein', id: 'qEnd', value: p.quiet.end })),
       h('button', { class: 'small', onclick: async () => { const o = await savePrefs({ quiet: { on: true, start: $('qStart').value, end: $('qEnd').value } }); toast(o.ok ? 'Quiet hours saved' : o.error); } }, 'Save')) : null,
-    h('div', { class: 'setrow s' }, 'Alerts when the app is closed are coming in a later update.')));
+    pushRow()));
+  function pushRow() {
+    const st = pushState();
+    const sub = { on: 'On for this phone', off: S.pushCfg && !S.pushCfg.ready ? 'Not set up yet by the admin' : 'Off', blocked: 'Blocked: allow notifications for this site in Chrome settings', unsupported: 'Not available in this browser. On Android use Chrome; on iPhone add to home screen.' }[st];
+    return row('Alerts when the app is closed', sub, ['on', 'off'].includes(st) ? toggleBtn(st === 'on', 'Alerts when the app is closed', async (v) => { if (v) await enablePush(); else await disablePush(); openSettings(); }) : null);
+  }
 
   body.append(h('div', { class: 'sect' }, 'READING LANGUAGE'));
   const seg = h('div', { class: 'seg', id: 'langSeg' });
@@ -40,6 +45,6 @@ function openSettings() {
 
   if (installEvt) body.append(h('button', { class: 'btn ghost', onclick: async () => { installEvt.prompt(); installEvt = null; openSettings(); } }, 'Add BansChat to home screen'));
   body.append(h('button', { class: 'btn danger', id: 'logoutBtn', onclick: () => signOut(false) }, 'Sign out'),
-    h('div', { style: 'text-align:center;font-size:12px;color:var(--muted)' }, 'BansChat ' + APP_VERSION));
+    h('div', { style: 'text-align:center;font-size:12px;color:var(--muted)' }, 'BansChat ' + BC_VERSION));
   if (S.screen !== 'settings') show('settings');
 }
