@@ -60,7 +60,14 @@ function openMsgMenu(m) {
   if (m.pending) return;
   const quick = h('div', { class: 'quickrx' }, ...QUICK.map((e) => h('button', { 'aria-label': 'React ' + e, onclick: () => react(m.id, e) }, e)),
     h('button', { 'aria-label': 'More emoji', onclick: () => openEmojiPicker((e) => react(m.id, e)) }, '+'));
+  if (m.type === 'deleted') return;
   const items = [quick];
+  const mineMsg = m.sender === S.me.uid;
+  const canPost = S.chat.canPost !== false;
+  if (canPost) items.push(h('button', { class: 'opt', id: 'optReply', onclick: () => { closeSheet(); startReply(m); } }, '↩ Reply'));
+  if (mineMsg && m.type === 'text' && Date.now() - m.ts < 15 * 60000) items.push(h('button', { class: 'opt', id: 'optEdit', onclick: () => { closeSheet(); startEdit(m); } }, '✏️ Edit'));
+  items.push(h('button', { class: 'opt', id: 'optForward', onclick: () => openForward(m) }, '➡️ Forward'));
+  items.push(h('button', { class: 'opt', id: 'optStar', onclick: () => toggleStar(m) }, isStarred(m) ? '☆ Unstar' : '⭐ Star'));
   if (S.chat.kind !== 'thread') items.push(h('button', { class: 'opt', onclick: () => { closeSheet(); openThread(m); } }, '↪ Reply in thread'));
   const pinned = X.pins.some((p) => p.id === m.id);
   if (S.chat.kind !== 'thread' && (canLead() || m.sender === S.me.uid)) {
@@ -70,6 +77,8 @@ function openMsgMenu(m) {
     } }, pinned ? '📌 Remove must-read' : '📌 Make must-read'));
   }
   if (m.text) items.push(h('button', { class: 'opt', onclick: () => { closeSheet(); navigator.clipboard && navigator.clipboard.writeText(m.text); toast('Copied'); } }, '⧉ Copy text'));
+  if ((mineMsg && Date.now() - m.ts < 48 * 3600e3) || S.me.role === 'admin' || (S.chat.myRole === 'admin'))
+    items.push(h('button', { class: 'opt', id: 'optDelete', style: 'color:#B91C1C', onclick: () => deleteMsg(m) }, '🗑 Delete for everyone'));
   openSheet('Message', ...items);
 }
 
@@ -216,8 +225,14 @@ $('chatTitleBtn').addEventListener('click', () => openGroupInfo());
 
 /* ---------- pick from contacts (Chrome on Android) ---------- */
 (function contactsButton() {
-  if (!('contacts' in navigator && 'ContactsManager' in window) && !window.__fakeContacts) return;
+  const supported = ('contacts' in navigator && 'ContactsManager' in window) || !!window.__fakeContacts;
   const btn = h('button', { type: 'button', class: 'btn ghost', id: 'pickContact', style: 'height:50px;border:1.5px dashed var(--accent);background:#F0F2FF;color:var(--accent)', onclick: async () => {
+    if (!supported) {
+      const android = /Android/i.test(navigator.userAgent);
+      toast(android ? 'Contacts work in Google Chrome. Open BansChat in Chrome (not Samsung Internet or another app) and try again.'
+        : 'Picking contacts works only on an Android phone in Chrome. On this device, type the name and number.');
+      return;
+    }
     try {
       const picks = window.__fakeContacts ? window.__fakeContacts : await navigator.contacts.select(['name', 'tel'], { multiple: false });
       if (!picks || !picks.length) return;
@@ -252,6 +267,11 @@ async function renderAdminExtras() {
         toast('Backing up…'); const o = await api('backupNow'); toast(o.ok ? 'Backup saved in Drive' : o.error); renderAdminExtras();
       } }, 'Back up now'))));
   }
+  if (b.ok) box.append(h('div', { class: 'sect' }, 'GROUPS'), h('div', { class: 'card' },
+    h('div', { class: 'setrow' }, h('div', { class: 'grow' }, h('div', { class: 't' }, 'Who can make groups'), h('div', { class: 's' }, 'People they add still must tap Join.')),
+      h('div', { style: 'display:flex;gap:6px' }, ...[['everyone', 'Everyone'], ['admins', 'Only admins']].map(([v, label]) => h('button', { class: 'chip' + (b.groupsBy === v ? ' on' : ''), 'data-gby': v, onclick: async () => {
+        const o = await api('setGroupsBy', { value: v }); toast(o.ok ? 'Saved' : o.error); renderAdminExtras();
+      } }, label))))));
   if (b.ok && b.push) box.append(h('div', { class: 'sect' }, 'ALERTS WHEN THE APP IS CLOSED'), h('div', { class: 'card', id: 'pushAdmin' },
     h('div', { class: 'setrow' }, h('div', { class: 'grow' }, h('div', { class: 't' }, b.push.ready ? 'Firebase connected ✓' : 'Not set up yet'),
       h('div', { class: 's' }, b.push.ready ? `${b.push.devices} phones signed up` : 'Follow the Firebase steps in the update guide.'))),

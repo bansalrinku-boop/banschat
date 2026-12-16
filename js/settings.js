@@ -28,7 +28,8 @@ function openSettings() {
       h('label', { style: 'display:flex;align-items:center;gap:8px;font-size:14px' }, 'From', h('input', { type: 'time', class: 'timein', id: 'qStart', value: p.quiet.start })),
       h('label', { style: 'display:flex;align-items:center;gap:8px;font-size:14px' }, 'to', h('input', { type: 'time', class: 'timein', id: 'qEnd', value: p.quiet.end })),
       h('button', { class: 'small', onclick: async () => { const o = await savePrefs({ quiet: { on: true, start: $('qStart').value, end: $('qEnd').value } }); toast(o.ok ? 'Quiet hours saved' : o.error); } }, 'Save')) : null,
-    pushRow()));
+    pushRow(),
+    row('Connection', typeof bell !== 'undefined' && bell.on ? 'Instant ⚡ (messages arrive right away)' : 'Regular (checks every few seconds)', null)));
   function pushRow() {
     const st = pushState();
     const sub = { on: 'On for this phone', off: S.pushCfg && !S.pushCfg.ready ? 'Not set up yet by the admin' : 'Off', blocked: 'Blocked: allow notifications for this site in Chrome settings', unsupported: 'Not available in this browser. On Android use Chrome; on iPhone add to home screen.' }[st];

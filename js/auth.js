@@ -82,10 +82,10 @@ async function enterApp() {
   if (cached && !S.chats.length) S.chats = cached.chats; // show the last list instantly, then refresh
   show('chats', false);
   renderChats();
-  api('me').then((o) => { if (o.ok) { saveMe(o.me); $('adminBtn').hidden = S.me.role !== 'admin'; } }).catch(() => {});
+  api('me').then((o) => { if (o.ok) { saveMe(o.me); S.canMakeGroups = o.canMakeGroups; if (S.screen === 'new') renderUsers(); $('adminBtn').hidden = S.me.role !== 'admin'; } }).catch(() => {});
   loadUsers().catch(() => {});
   // Alerts when closed: one small check per app start; Firebase code loads only if alerts are on.
-  pushConfig().then(() => { if (S.screen === 'chats') renderChats(); refreshPush(); }).catch(() => {});
+  pushConfig().then(() => { if (S.screen === 'chats') renderChats(); refreshPush(); bellStart().then((ok) => { if (ok) bellListen(); }); }).catch(() => {});
   const tz = new Date().getTimezoneOffset();
   if (prefs().tz !== tz) savePrefs({ tz }).catch(() => {}); // so quiet hours work on alerts too
 }

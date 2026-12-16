@@ -7,6 +7,7 @@ function openChat(c) {
   S.chat = c; S.msgs = store.get('m_' + c.id, []); S.lastId = S.msgs.length ? S.msgs[S.msgs.length - 1].id : 0;
   S.readBy = c.readBy || 0; S.pending = [];
   resetExtras(); X.pins = c.pins || []; S.forceFull = false;
+  S.replyTo = null; S.editing = null; drawReplyBar(); toggleMic();
   mustReadStrip();
   $('chatName').textContent = chatTitle(c);
   applyComposer(c);
@@ -50,6 +51,7 @@ async function loadMessages() {
   const changedRead = out.readBy !== S.readBy; S.readBy = out.readBy;
   if (out.same) { if (changedRead) renderMessages(false); updateSub(out.typing); return; }
   applyExtras(out);
+  applyChanged(out.changed); // edited / deleted messages
   mustReadStrip();
   if (full) { S.msgs = out.messages.slice(); S.lastId = S.msgs.length ? S.msgs[S.msgs.length - 1].id : 0; renderMessages(false); cacheMsgs(); }
   else if (out.messages.length) {
@@ -103,23 +105,33 @@ function renderMessages(scroll) {
     if (me) meta.append(m.pending ? CLOCK() : TICK(S.readBy >= m.id ? 'var(--blue)' : 'var(--grey)'));
     const b = h('div', { class: 'b' + (me ? ' me' : ''), 'data-id': m.id });
     if (!me && S.chat.kind !== 'direct') b.append(h('div', { class: 'who', style: `color:${senderColor(m.sender)}` }, m.senderName));
-    if (m.type === 'image') {
+    if (m.type === 'deleted') {
+      b.append(h('div', { class: 'deleted' }, '🚫 This message was deleted')); b.append(meta); box.append(b); return;
+    }
+    if (m.meta && m.meta.fwd) b.append(h('div', { class: 'fwd' }, '↪ Forwarded'));
+    if (m.meta && m.meta.reply) b.append(quoteBox(m.meta.reply));
+    if (m.meta && m.meta.edited) meta.prepend(h('i', null, 'edited · '));
+    if (!m.pending && isStarred(m)) meta.prepend('⭐ ');
+    if (m.type === 'audio') {
+      b.append(voiceBubble(m));
+    } else if (m.type === 'image') {
       const img = h('img', { class: 'ph', alt: 'Photo' });
       if (m.localUrl) img.src = m.localUrl;
       else if (m.fileId) fileUrl(m.fileId, S.chat.id).then((u) => { img.src = u; }).catch(() => { img.alt = 'Photo could not load'; });
       img.addEventListener('click', () => img.src && openViewer(img.src));
       b.append(img);
-    } else if (m.type === 'file' || m.type === 'audio') {
+    } else if (m.type === 'file') {
       const ext = (m.fileName.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
       b.append(h('button', { class: 'filebox', type: 'button', style: 'border:0;width:100%;text-align:left;cursor:pointer', onclick: () => m.fileId && downloadFile(m.fileId, m.fileName, S.chat.id) },
         h('span', { class: 'fileicon' }, ext), h('span', { style: 'min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, m.fileName)));
     }
     if (m.text && !(m.type === 'poll' && X.polls[m.id])) b.append(richText(m.text));
-    if (!m.pending) { const ex = messageExtras(m); if (ex) b.append(ex); attachLongPress(b, m); }
+    if (!m.pending) { const ex = messageExtras(m); if (ex) b.append(ex); attachLongPress(b, m); attachSwipe(b, m); }
     b.append(meta);
     box.append(b);
   });
   if (scroll || nearBottom) box.scrollTop = box.scrollHeight;
+  doJump();
 }
 
 function openViewer(src) {
@@ -169,10 +181,18 @@ function suggestMentions() {
 async function sendText() {
   const text = input.value.trim(); if (!text || !S.chat) return;
   input.value = ''; input.style.height = 'auto'; input.focus(); $('suggest').hidden = true;
+  if (S.editing) {
+    const m = S.editing; S.editing = null; drawReplyBar(); toggleMic();
+    if (text === m.text) return;
+    const out = await api('edit', { chatId: S.chat.id, msgId: m.id, text });
+    if (!out.ok) { toast(out.error); return; }
+    applyChanged([out.message]); renderMessages(false); ringBell(S.chat); return;
+  }
+  const reply = S.replyTo; S.replyTo = null; drawReplyBar(); toggleMic();
   const clientId = 'c' + Date.now() + Math.random();
-  const temp = { id: Infinity, clientId, sender: S.me.uid, senderName: S.me.name, type: 'text', text, ts: Date.now(), pending: true };
+  const temp = { id: Infinity, clientId, sender: S.me.uid, senderName: S.me.name, type: 'text', text, ts: Date.now(), pending: true, meta: reply ? { reply } : null };
   S.pending.push(temp); renderMessages(true); S.lastActive = Date.now();
-  await deliver(temp, () => api('send', { chatId: S.chat.id, text, clientId }));
+  await deliver(temp, () => api('send', { chatId: S.chat.id, text, clientId, replyTo: reply ? reply.id : 0 }));
 }
 async function deliver(temp, call, tries = 0) {
   const chat = S.chat;
@@ -186,6 +206,7 @@ async function deliver(temp, call, tries = 0) {
       cacheMsgs();
     }
     renderMessages(true);
+    ringBell(chat); // tell the other phones right away
     schedule(300);
   } catch (err) {
     if (tries < 4 && /connection|Busy/i.test(err.message)) { setTimeout(() => deliver(temp, call, tries + 1), 2000 * (tries + 1)); return; }

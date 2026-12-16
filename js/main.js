@@ -4,6 +4,8 @@
 // Checks every 2.5 s in an active chat, slower when idle, paused when the app is hidden.
 function interval() {
   const idle = Date.now() - S.lastActive;
+  // With the instant doorbell on, the bell does the work; a slow check stays as a safety net.
+  if (typeof bell !== 'undefined' && bell.on) return S.screen === 'chat' ? (idle < 300000 ? 15000 : 30000) : 30000;
   if (S.screen === 'chat') return idle < 60000 ? 2500 : idle < 300000 ? 8000 : 20000;
   if (S.screen === 'chats') return idle < 300000 ? 4000 : 20000;
   return 10000;

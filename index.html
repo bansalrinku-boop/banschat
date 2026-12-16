@@ -74,6 +74,7 @@
   <section class="screen" id="s-chats">
     <header class="bar">
       <h1>BansChat</h1>
+      <button class="ibtn" id="searchBtn" aria-label="Search messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
       <button class="ibtn" id="adminBtn" aria-label="Admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></button>
       <button class="ibtn" id="settingsBtn" aria-label="My profile and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.2 3.4-3.4 5.8-3.4s4.5 1.2 5.8 3.4"/></svg></button>
     </header>
@@ -99,6 +100,7 @@
     <div class="offline" id="offline2">No connection. Messages will send when you're back online.</div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="suggest" id="suggest" hidden></div>
+    <div class="replybar" id="replyBar" hidden></div>
     <div class="readonly" id="readOnly" hidden>📢 Only admins and leads post here. You can react and reply in threads.</div>
     <div class="composer">
       <div class="inbox">
@@ -108,6 +110,9 @@
         <textarea id="msgInput" rows="1" placeholder="Message"></textarea>
         <button class="ibtn" id="cameraBtn" aria-label="Take photo" style="color:var(--muted)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       </div>
+      <div class="recbar" aria-live="polite"><span class="recdot"></span><b id="recTime">0:00</b><span class="rechint">‹ slide to cancel · slide up 🔒</span>
+        <button class="ibtn" id="recCancel" aria-label="Cancel recording">🗑</button><button class="small primary" id="recSend">Send</button></div>
+      <button class="send mic" id="micBtn" aria-label="Hold to record a voice note"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
       <button class="send" id="sendBtn" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
     </div>
     <input type="file" id="fileInput" hidden>
@@ -115,6 +120,15 @@
   </section>
 
   <!-- NEW CHAT -->
+  <section class="screen" id="s-search">
+    <header class="bar light">
+      <button class="ibtn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <label class="sr" for="searchInput">Search messages</label><input class="field" id="searchInput" placeholder="Search messages" autocapitalize="none" style="height:44px;margin-right:8px">
+    </header>
+    <div class="chips" id="searchChips" style="display:flex;gap:8px;padding:8px 12px;overflow-x:auto"></div>
+    <div class="scroll" id="searchResults"></div>
+  </section>
+
   <section class="screen" id="s-new">
     <header class="bar light">
       <button class="ibtn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -204,6 +218,7 @@
 <script src="js/extras.js"></script>
 <script src="js/groups.js"></script>
 <script src="js/push.js"></script>
+<script src="js/tools.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* BansChat - core.js
  * Shared state, small helpers, talking to the back office, moving between screens. */
 
-var BC_VERSION = '2.3.0'; // (named differently from old config.js files on purpose)
+var BC_VERSION = '2.4.0'; // (named differently from old config.js files on purpose)
 const qs = new URLSearchParams(location.search);
 if (qs.get('api')) localStorage.setItem('bc_api', qs.get('api'));
 const API_URL = localStorage.getItem('bc_api') || API_URL_DEFAULT;
@@ -137,6 +137,7 @@ function show(name, push = true) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.remove('on'));
   $('s-' + name).classList.add('on');
   S.screen = name;
+  if (typeof bellListen === 'function') bellListen();
   schedule(0);
 }
 function back() {

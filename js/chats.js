@@ -13,6 +13,7 @@ async function loadChats() {
   S.online = out.online || {};
   if (!out.same) { S.asks = out.asks || []; S.chats = out.chats; S.ver = out.ver; checkNewMessages(S.chats); store.set('chats', { chats: S.chats }); }
   remindPins();
+  if (!out.same && typeof bellListen === 'function') bellListen();
   if (out.uver && out.uver !== S.uver) { S.uver = out.uver; if (S.users.length) loadUsers().catch(() => {}); }
   if (S.screen === 'chats') renderChats();
   if (S.openAfterLoad && openChatById(S.openAfterLoad)) S.openAfterLoad = null;
